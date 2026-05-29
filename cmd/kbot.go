@@ -13,13 +13,14 @@ import (
 	"github.com/spf13/cobra"
 	telebot "gopkg.in/telebot.v4"
 )
+
 var TeleToken string
 
 // kbotCmd represents the kbot command
 var kbotCmd = &cobra.Command{
-	Use:   "kbot",
+	Use:     "kbot",
 	Aliases: []string{"start"},
-	Short: "A brief description of your command",
+	Short:   "A brief description of your command",
 	Run: func(cmd *cobra.Command, args []string) {
 		TeleToken = os.Getenv("TELE_TOKEN")
 		fmt.Printf("kbot %s started", appVersion)
@@ -39,8 +40,8 @@ var kbotCmd = &cobra.Command{
 			payload := m.Message().Payload
 
 			switch payload {
-				case "hello":
-					err = m.Send(fmt.Sprintf("Hello! I'm kbot %s", appVersion))
+			case "hello":
+				err = m.Send(fmt.Sprintf("Hello! I'm kbot %s", appVersion))
 			}
 			return err
 
@@ -51,9 +52,9 @@ var kbotCmd = &cobra.Command{
 
 func init() {
 	err := godotenv.Load()
-		if err != nil {
-			log.Println("No .env file found, using system environment variables")
-		}
+	if err != nil {
+		log.Println("No .env file found, using system environment variables")
+	}
 
 	rootCmd.AddCommand(kbotCmd)
 }

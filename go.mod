@@ -1,11 +1,11 @@
 module kbot
 
-go 1.26.2
+go 1.26.3
 
 require (
 	github.com/joho/godotenv v1.5.1
 	github.com/spf13/cobra v1.10.2
-	gopkg.in/telebot.v4 v4.0.0-beta.7
+	gopkg.in/telebot.v4 v4.0.0-beta.8
 )
 
 require (
