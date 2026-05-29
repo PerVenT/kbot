@@ -1,10 +1,18 @@
 # ==========================================
 # Stage 1: Builder
 # ==========================================
-FROM golang:1.26.3 AS builder
+FROM --platform=$BUILDPLATFORM quay.io/projectquay/golang:1.26 AS builder
+ARG TARGETOS
+ARG TARGETARCH
 WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+# RUN apk add --no-cache make
 COPY . .
-RUN make build
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    make build TARGETOS=${TARGETOS} TARGETARCH=${TARGETARCH} && \
+    mv kbot-*-${TARGETOS}-${TARGETARCH} kbot
 # ==========================================
 # Stage 2: Final
 # ==========================================
