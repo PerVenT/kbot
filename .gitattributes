@@ -1,2 +1,4 @@
 # shell scripts must stay LF (run in Git Bash, containers, CI)
 *.sh text eol=lf
+# sops files must not be rewritten by line-ending conversion
+deploy/secrets/** text eol=lf

@@ -1,4 +1,5 @@
-kbot*
+# build output at the repo root only (deploy/**/kbot-* must stay trackable)
+/kbot*
 .env
 *.log
 

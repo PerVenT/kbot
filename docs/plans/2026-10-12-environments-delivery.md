@@ -207,8 +207,9 @@ git commit -m "platform: kind bootstrap with structured authn, make dev/dev-down
 
 **Files:**
 - Create: `deploy/secrets/.sops.yaml` (creation rules: `deploy/secrets/*.enc.yaml`, age-recipient з `age-keygen -y age.key`)
-- Create: `deploy/secrets/kbot-secrets.enc.yaml` (helm-secrets values: `secrets.TELE_TOKEN` — з `.env`, або плейсхолдер `replace-me`)
-- Create: `deploy/secrets/traefik-wildcard.enc.yaml` (Secret `traefik-wildcard`: `tls.crt`/`tls.key` з `certs/wildcard-kbot.pem/.key`)
+- Create: `deploy/secrets/kbot-secrets.enc.yaml` (helm-secrets values: `secrets.TELE_TOKEN` — з `.env`, або плейсхолдер `replace-me`; `secrets.REDIS_PASSWORD` — згенерований. `OIDC_CLIENT_SECRET`/`SESSION_ENC_KEY` додаються, коли їх споживатиме застосунок: client secret authelia живе в `state/` і змінюється при reset)
+- Create: `deploy/secrets/traefik-wildcard.enc.yaml` (Secret `traefik-wildcard` у namespace `traefik`, type `kubernetes.io/tls`: `tls.crt` = leaf+проміжний з `certs/wildcard-kbot.pem`, `tls.key`; шифруються лише `data`/`stringData`)
+- Modify: `.gitignore` (`kbot*` → `/kbot*`: інакше `kbot-secrets.enc.yaml` ігнорувався б)
 
 **Interfaces:**
 - Produces: SOPS-файли, що їх читають Task 5 (helm-secrets у repo-server), Task 7 (chart values `secrets.TELE_TOKEN`) і bootstrap (raw-apply `traefik-wildcard` + `argocd-age-key` з локального `age.key`).
