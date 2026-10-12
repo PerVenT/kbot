@@ -1,0 +1,47 @@
+# auth.kbot.app.home.lab -> authelia (substrate container, HTTPS only).
+# Traefik reaches the container by name on the docker `kind` network;
+# authelia serves auth-kbot.pem (SAN auth.kbot.app.home.lab), so the
+# transport verifies against the home-lab root with that server name.
+# Secret home-lab-root (public root) is created by scripts/dev-bootstrap.sh.
+apiVersion: v1
+kind: Service
+metadata:
+  name: authelia
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  type: ExternalName
+  externalName: kbot-authelia
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: authelia
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  serverName: auth.kbot.app.home.lab
+  rootCAsSecrets:
+    - home-lab-root
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: authelia
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`auth.kbot.app.home.lab`)
+      kind: Rule
+      services:
+        - name: authelia
+          port: 9091
+          scheme: https
+          serversTransport: authelia
+  tls: {}

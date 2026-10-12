@@ -14,6 +14,13 @@ spec:
     repoURL: {{ .Values.repoURL }}
     targetRevision: {{ .Values.gitBranch }}
     path: deploy/envs/{{ .Values.env }}
+    # deploy/envs/<env> is a chart: pass the branch down to its Applications
+    helm:
+      parameters:
+        - name: gitBranch
+          value: {{ .Values.gitBranch | quote }}
+        - name: repoURL
+          value: {{ .Values.repoURL | quote }}
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .Release.Namespace }}

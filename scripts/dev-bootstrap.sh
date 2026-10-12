@@ -22,6 +22,21 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n argocd create secret generic argocd-age-key \
   --from-file=agekey.txt=age.key --dry-run=client -o yaml | kubectl apply -f -
 
+# Secrets the platform needs before ArgoCD syncs it (ciphertext in git, sops).
+# sops on Windows defaults to %AppData% for the key, so point it at age.key.
+export SOPS_AGE_KEY_FILE="$ROOT/age.key"
+kubectl create namespace traefik --dry-run=client -o yaml | kubectl apply -f -
+sops --decrypt deploy/secrets/traefik-wildcard.enc.yaml | kubectl apply -f -
+# public home-lab root: Traefik verifies authelia's own TLS cert against it
+kubectl -n traefik create secret generic home-lab-root \
+  --from-file=tls.ca=certs/home-lab-root.pem --from-file=ca.crt=certs/home-lab-root.pem \
+  --dry-run=client -o yaml | kubectl apply -f -
+# redis password: same source as kbot's (kbot-secrets), applied for redis
+REDIS_PW=$(sops --decrypt --extract '["secrets"]["REDIS_PASSWORD"]' deploy/secrets/kbot-secrets.enc.yaml | tr -d '\r\n')
+printf '%s\n' 'apiVersion: v1' 'kind: Secret' 'metadata:' '  name: redis-auth' '  namespace: default' \
+  'stringData:' "  password: \"$REDIS_PW\"" | kubectl apply -f -
+unset REDIS_PW
+
 # Private repo: ArgoCD reads it with a GitHub token from .env (never in git).
 REPO_URL=$(sed -n 's/^repoURL: *//p' "$CHART/values.yaml" | head -n1)
 if [ -z "${GITHUB_TOKEN:-}" ] && [ -f .env ]; then

@@ -1,0 +1,97 @@
+# Redis with TLS (fail closed: no plaintext port). Certificate comes from the
+# in-cluster mesh CA. Secret redis-auth (key `password`) is raw-applied by
+# scripts/dev-bootstrap.sh from deploy/secrets/kbot-secrets.enc.yaml.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: redis
+  namespace: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  secretName: redis-tls
+  dnsNames:
+    - redis
+    - redis.default
+    - redis.default.svc
+    - redis.default.svc.cluster.local
+  usages:
+    - server auth
+    - client auth
+  issuerRef:
+    name: mesh
+    kind: ClusterIssuer
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: default
+data:
+  redis.conf: |
+    port 0
+    tls-port 6379
+    tls-cert-file /tls/tls.crt
+    tls-key-file /tls/tls.key
+    tls-ca-cert-file /tls/ca.crt
+    tls-auth-clients no
+    appendonly no
+    save ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+          command:
+            - sh
+            - -c
+            - exec redis-server /config/redis.conf --requirepass "$REDIS_PASSWORD"
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          ports:
+            - name: redis
+              containerPort: 6379
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: redis-config
+        - name: tls
+          secret:
+            secretName: redis-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: default
+spec:
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

@@ -37,6 +37,11 @@ kind export kubeconfig --name "$CLUSTER" --kubeconfig "$KUBECONFIG_FILE"
 # kubectl uses loopback (127.0.0.1 is in the apiserver cert SANs).
 sed -i "s|server: https://[0-9.]*:6443|server: https://127.0.0.1:6443|" "$KUBECONFIG_FILE"
 
+# Traefik (in the cluster) reaches authelia by container name over the `kind`
+# docker network. Re-attach every run: a recreated container loses it.
+docker network inspect kind --format '{{range .Containers}}{{.Name}} {{end}}' | grep -qw kbot-authelia \
+  || docker network connect kind kbot-authelia
+
 # The apiserver (hostNetwork) must resolve the OIDC issuer; node DNS knows
 # nothing about the zone, so pin it in the node's /etc/hosts.
 MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$HOST_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
