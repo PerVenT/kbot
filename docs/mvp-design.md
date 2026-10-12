@@ -121,7 +121,8 @@ flowchart LR
 | `REDIS_PASSWORD` / `_FILE` | пароль | порожньо |
 | `REDIS_TLS_CA_FILE` | CA для перевірки сервера | обов'язкова, якщо TLS |
 | `REDIS_KEY_PREFIX` | префікс ключів | `kbot:` |
-| `SESSION_ENC_KEY` / `_FILE` | ключ AES-256-GCM (32 байти) | обов'язкова |
+| `SESSION_ENC_KEY` / `_FILE` | ключ AES-256-GCM: base64 від 32 байт | обов'язкова |
+| `SESSION_MAX_AGE_SECONDS` | верхня межа TTL сесії в Redis, коли є refresh-токен | `28800` |
 | `K8S_API_URL` | адреса apiserver | `https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT` |
 | `K8S_CA_FILE` | CA apiserver (ConfigMap `kube-root-ca.crt`) | `/etc/kbot/kube-ca/ca.crt` |
 | `ALLOWED_TELEGRAM_IDS` | allowlist | порожньо → доступ закритий |

@@ -9,3 +9,6 @@ age.key
 state/
 # helm dependency build output (Chart.lock stays tracked)
 deploy/platform/argocd-entry/charts/
+
+# executing-plans scratch
+.superpowers/
