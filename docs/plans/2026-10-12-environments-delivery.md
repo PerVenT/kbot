@@ -290,6 +290,7 @@ git commit -m "platform: argocd-entry chart (argocd + helm-secrets repo-server +
 > - Секрети bootstrap-ом (sops, ключ `age.key`): `traefik-wildcard`, `home-lab-root`, `redis-auth` (пароль з `kbot-secrets.enc.yaml` — те саме джерело, що й у kbot).
 > - Redis: `Certificate` має sync-wave `-1` (Deployment чекає на `redis-tls`; інакше взаємне блокування). Перевірено fail-closed: чужий CA → `certificate verify failed`, без TLS → reset, без пароля → `NOAUTH`.
 > - **apiserver → issuer:** адреса `192.168.128.33` із вузла недосяжна (hairpin Docker Desktop); `/etc/hosts` вузла вказує на його IP у мережі `kind` (Traefik hostPort 443). Контейнер apiserver отримує **копію** `/etc/hosts` при старті, тому `dev-up.sh` перестворює static pod, лише коли запис змінився. Перевірено: помилки `oidc authenticator` зникли.
+> - Входи через Traefik (wildcard edge TLS): `auth.`, `traefik.` (дашборд `/dashboard/`, редирект з `/`) і `argocd.kbot.app.home.lab`. ArgoCD UI — HTTPS і до бекенда: `argocd-server` віддає сертифікат mesh CA (`argocd-server-tls`), Traefik перевіряє його через `rootCAs`. ArgoCD читає цей секрет лише при старті, тому `dev-bootstrap.sh` чекає сертифікат і один раз перезапускає сервер (маркер-анотація `kbot.dev/tls-sha`). Дашборд Traefik без автентифікації (dev; обмежений підмережею фаєрволом).
 > - З хоста edge перевіряти на `127.0.0.1:443` (`curl --resolve …:127.0.0.1`); перевірка за LAN-адресою — з іншої машини (spec §14).
 
 **Files:**

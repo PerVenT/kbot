@@ -60,3 +60,24 @@ helm upgrade --install argocd-entry "$CHART" --namespace argocd \
 
 kubectl -n argocd rollout status deploy/argocd-entry-repo-server --timeout=180s
 kubectl -n argocd get deploy
+
+# ArgoCD loads argocd-server-tls only at startup, and cert-manager issues it
+# later, through GitOps. Wait for it, then restart the server once per
+# certificate (marker annotation on the pod template).
+echo "== dev-bootstrap: waiting for argocd-server-tls (issued via ArgoCD)"
+i=0
+until kubectl -n argocd get secret argocd-server-tls >/dev/null 2>&1; do
+  i=$((i + 1))
+  if [ "$i" -ge 100 ]; then
+    echo "dev-bootstrap: argocd-server-tls not issued yet - check 'kubectl -n argocd get applications', then re-run make dev" >&2
+    exit 0
+  fi
+  sleep 6
+done
+SHA=$(kubectl -n argocd get secret argocd-server-tls -o jsonpath='{.data.tls\.crt}' | sha256sum | cut -c1-16)
+CUR=$(kubectl -n argocd get deploy argocd-entry-server -o jsonpath='{.spec.template.metadata.annotations.kbot\.dev/tls-sha}')
+if [ "$SHA" != "$CUR" ]; then
+  kubectl -n argocd patch deploy argocd-entry-server --type merge \
+    -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"kbot.dev/tls-sha\":\"$SHA\"}}}}}"
+  kubectl -n argocd rollout status deploy/argocd-entry-server --timeout=180s
+fi
