@@ -114,6 +114,16 @@ func (l *loader) num(name string, def int64) int64 {
 	return n
 }
 
+// pos is num for settings where 0 makes no sense (a zero ticker interval
+// panics, a zero byte limit is rejected by the apiserver).
+func (l *loader) pos(name string, def int64) int64 {
+	n := l.num(name, def)
+	if n == 0 && l.e.Getenv(name) != "" && l.err == nil {
+		l.err = fmt.Errorf("%s must be greater than zero", name)
+	}
+	return n
+}
+
 func (l *loader) fail(format string, a ...any) {
 	if l.err == nil {
 		l.err = fmt.Errorf(format, a...)
@@ -150,11 +160,11 @@ func Load(e Env) (*Config, error) {
 		SessionMaxAge:     time.Duration(l.num("SESSION_MAX_AGE_SECONDS", 28800)) * time.Second,
 		Namespaces:        splitList(e.Getenv("NAMESPACES")),
 		K8sCAFile:         l.str("K8S_CA_FILE", "/etc/kbot/kube-ca/ca.crt"),
-		LogTailDefault:    l.num("LOG_TAIL_DEFAULT", 100),
-		LogFileMaxBytes:   l.num("LOG_FILE_MAX_BYTES", 10485760),
-		LiveMaxDuration:   time.Duration(l.num("LOG_LIVE_MAX_SECONDS", 300)) * time.Second,
-		LiveInterval:      time.Duration(l.num("LOG_LIVE_INTERVAL_SECONDS", 3)) * time.Second,
-		LiveMaxStreams:    int(l.num("LOG_LIVE_MAX_STREAMS", 10)),
+		LogTailDefault:    l.pos("LOG_TAIL_DEFAULT", 100),
+		LogFileMaxBytes:   l.pos("LOG_FILE_MAX_BYTES", 10485760),
+		LiveMaxDuration:   time.Duration(l.pos("LOG_LIVE_MAX_SECONDS", 300)) * time.Second,
+		LiveInterval:      time.Duration(l.pos("LOG_LIVE_INTERVAL_SECONDS", 3)) * time.Second,
+		LiveMaxStreams:    int(l.pos("LOG_LIVE_MAX_STREAMS", 10)),
 	}
 
 	if c.TeleToken == "" {

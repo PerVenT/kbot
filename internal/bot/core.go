@@ -152,6 +152,7 @@ func (c *Core) afterUnauthorized(ctx context.Context, u User, env *ui.Env, t ui.
 	} else if !errors.Is(err, session.ErrNoSession) {
 		return ui.Rendered{}, err // transient: keep the session
 	}
+	c.stopLive(u.ID)
 	_ = c.Auth.Logout(ctx, u.ID)
 	c.bind(env, u, "")
 	return c.Router.Present(ctx, env, ui.Target{Screen: "login"})
@@ -195,6 +196,13 @@ func (c *Core) LoginOutcome(ctx context.Context, u User, res auth.LoginResult) (
 		rep.Rendered.Text = i18n.T(c.lang(ctx, u), key) + "\n\n" + rep.Rendered.Text
 	}
 	return rep, true
+}
+
+// stopLive ends the user's live log stream; it must not outlive the session.
+func (c *Core) stopLive(tg int64) {
+	if c.StopLive != nil {
+		c.StopLive(tg)
+	}
 }
 
 func (c *Core) auditFn(u User, username string) func(action, resource string, err error) {
@@ -261,7 +269,10 @@ type boundAccount struct {
 	tg int64
 }
 
-func (b boundAccount) Logout(ctx context.Context) error { return b.c.Auth.Logout(ctx, b.tg) }
+func (b boundAccount) Logout(ctx context.Context) error {
+	b.c.stopLive(b.tg)
+	return b.c.Auth.Logout(ctx, b.tg)
+}
 func (b boundAccount) SetLang(ctx context.Context, l i18n.Lang) error {
 	return b.c.Prefs.SetLang(ctx, b.tg, string(l))
 }

@@ -90,14 +90,38 @@ func TestStoreNoSessionDeleteAndCrossUser(t *testing.T) {
 	// copy user 1's blob under user 2's key: AAD must reject it
 	raw, _ := mr.Get("kbot:session:1")
 	_ = mr.Set("kbot:session:2", raw)
-	if _, err := s.Get(ctx, 2); err == nil || errors.Is(err, ErrNoSession) {
-		t.Fatalf("swapped blob must be a hard error, got %v", err)
+	if _, err := s.Get(ctx, 2); !errors.Is(err, ErrNoSession) {
+		t.Fatalf("a blob that does not belong to the user is no session (login again), got %v", err)
+	}
+	if mr.Exists("kbot:session:2") {
+		t.Fatal("the unusable blob must be deleted so the user can log in again")
 	}
 	if err := s.Delete(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Get(ctx, 1); !errors.Is(err, ErrNoSession) {
 		t.Fatal("deleted session still readable")
+	}
+}
+
+// A rotated key (or a corrupted blob) must not lock the user out until the TTL
+// runs out: the session is dropped and the user logs in again.
+func TestUndecryptableSessionIsDroppedNotAHardError(t *testing.T) {
+	a, mr := newStore(t)
+	ctx := context.Background()
+	_ = a.Put(ctx, sample(7), time.Hour)
+
+	rotated := New(redis.NewClient(&redis.Options{Addr: mr.Addr()}), "kbot:", bytes.Repeat([]byte{9}, 32))
+	if _, err := rotated.Get(ctx, 7); !errors.Is(err, ErrNoSession) {
+		t.Fatalf("wrong key: want ErrNoSession, got %v", err)
+	}
+	if mr.Exists("kbot:session:7") {
+		t.Fatal("blob encrypted with an old key must be deleted")
+	}
+
+	_ = mr.Set("kbot:session:8", "garbage")
+	if _, err := a.Get(ctx, 8); !errors.Is(err, ErrNoSession) {
+		t.Fatalf("garbage blob: want ErrNoSession, got %v", err)
 	}
 }
 

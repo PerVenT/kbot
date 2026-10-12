@@ -80,13 +80,18 @@ func (s *Store) Get(ctx context.Context, tg int64) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("session get: %w", err)
 	}
+	// A blob we cannot open (rotated key, corruption, foreign owner) is useless:
+	// drop it so the user can log in again instead of being locked out until
+	// the TTL ends. Still fail closed: the answer is "no session".
 	plain, err := open(s.key, tg, blob)
 	if err != nil {
-		return nil, fmt.Errorf("session decrypt: %w", err)
+		_ = s.rdb.Del(ctx, s.sessionKey(tg)).Err()
+		return nil, ErrNoSession
 	}
 	var sess Session
 	if err := json.Unmarshal(plain, &sess); err != nil {
-		return nil, fmt.Errorf("session decode: %w", err)
+		_ = s.rdb.Del(ctx, s.sessionKey(tg)).Err()
+		return nil, ErrNoSession
 	}
 	return &sess, nil
 }

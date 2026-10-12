@@ -117,8 +117,13 @@ func runBot(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// followed logs must not be cut by the per-request timeout
+	streamClients, err := k8s.NewStreamClients(cfg.K8sAPIURL, cfg.K8sCAFile)
+	if err != nil {
+		return err
+	}
 	authz := k8s.NewAuthorizer(clients)
-	kube := k8s.NewService(clients, authz, cfg.Namespaces)
+	kube := k8s.NewService(clients, authz, cfg.Namespaces).WithStreamClients(streamClients)
 
 	router := ui.NewRouter(store)
 	screens.Register(router)

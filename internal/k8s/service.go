@@ -24,9 +24,16 @@ func (k Kind) check() error {
 
 type Service struct {
 	clients    Clients
+	streams    Clients // optional, no overall timeout (see NewStreamClients)
 	authz      *Authorizer
 	fallbackNS []string
 	now        func() time.Time
+}
+
+// WithStreamClients sets the clients used for followed logs.
+func (s *Service) WithStreamClients(c Clients) *Service {
+	s.streams = c
+	return s
 }
 
 func NewService(c Clients, a *Authorizer, fallbackNS []string) *Service {

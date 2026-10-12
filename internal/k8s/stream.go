@@ -10,7 +10,11 @@ import (
 // StreamLogs follows one container's log (last 20 lines first). The caller
 // owns the returned stream; ctx must outlive the Telegram request.
 func (s *Service) StreamLogs(ctx context.Context, token, ns, pod, container string) (io.ReadCloser, error) {
-	cs, err := s.cs(token)
+	clients := s.clients
+	if s.streams != nil {
+		clients = s.streams
+	}
+	cs, err := clients(token)
 	if err != nil {
 		return nil, err
 	}

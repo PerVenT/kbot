@@ -293,6 +293,29 @@ func TestPersistentUnauthorizedEndsTheSession(t *testing.T) {
 	}
 }
 
+// A Live stream must not outlive the session that started it.
+func TestEndingASessionStopsLiveLogs(t *testing.T) {
+	h := newHarness(t)
+	var stopped []int64
+	h.core.StopLive = func(tg int64) { stopped = append(stopped, tg) }
+
+	h.register("probe", func(int) (ui.View, error) { return ui.View{}, apierrors.NewUnauthorized("nope") })
+	_, _ = h.core.present(context.Background(), u1, ui.Target{Screen: "probe"}, false, "")
+	if len(stopped) != 1 || stopped[0] != 1 {
+		t.Fatalf("session ended by 401: live stream must stop, got %v", stopped)
+	}
+
+	stopped = nil
+	h.auth.hasSession = true
+	rep, _ := h.core.Start(context.Background(), u1)
+	settings, _ := h.core.Callback(context.Background(), u1, findKey(rep.Rendered, "Settings"))
+	confirm, _ := h.core.Callback(context.Background(), u1, findKey(settings.Rendered, "Sign out"))
+	_, _ = h.core.Callback(context.Background(), u1, findKey(confirm.Rendered, "Yes"))
+	if h.auth.logoutCalls == 0 || len(stopped) == 0 {
+		t.Fatalf("explicit logout: live stream must stop (logouts=%d stopped=%v)", h.auth.logoutCalls, stopped)
+	}
+}
+
 func TestTransientRefreshErrorDoesNotLogOut(t *testing.T) {
 	h := newHarness(t)
 	h.auth.forceErr = errors.New("idp unreachable")

@@ -135,16 +135,21 @@ func TestLoadInClusterAPIURL(t *testing.T) {
 
 func TestLoadRejects(t *testing.T) {
 	cases := map[string]func(map[string]string){
-		"no token":          func(v map[string]string) { delete(v, "TELE_TOKEN") },
-		"no issuer":         func(v map[string]string) { delete(v, "OIDC_ISSUER_URL") },
-		"no key":            func(v map[string]string) { delete(v, "SESSION_ENC_KEY") },
-		"short key":         func(v map[string]string) { v["SESSION_ENC_KEY"] = base64.StdEncoding.EncodeToString(make([]byte, 16)) },
-		"key not base64":    func(v map[string]string) { v["SESSION_ENC_KEY"] = "***" },
-		"plaintext redis":   func(v map[string]string) { v["REDIS_ADDR"] = "redis://redis:6379" },
-		"no redis ca":       func(v map[string]string) { delete(v, "REDIS_TLS_CA_FILE") },
-		"bad allowlist":     func(v map[string]string) { v["ALLOWED_TELEGRAM_IDS"] = "1,abc" },
-		"bad number":        func(v map[string]string) { v["LOG_TAIL_DEFAULT"] = "x" },
-		"no api url at all": func(v map[string]string) { delete(v, "K8S_API_URL") },
+		"no token":           func(v map[string]string) { delete(v, "TELE_TOKEN") },
+		"no issuer":          func(v map[string]string) { delete(v, "OIDC_ISSUER_URL") },
+		"no key":             func(v map[string]string) { delete(v, "SESSION_ENC_KEY") },
+		"short key":          func(v map[string]string) { v["SESSION_ENC_KEY"] = base64.StdEncoding.EncodeToString(make([]byte, 16)) },
+		"key not base64":     func(v map[string]string) { v["SESSION_ENC_KEY"] = "***" },
+		"plaintext redis":    func(v map[string]string) { v["REDIS_ADDR"] = "redis://redis:6379" },
+		"no redis ca":        func(v map[string]string) { delete(v, "REDIS_TLS_CA_FILE") },
+		"bad allowlist":      func(v map[string]string) { v["ALLOWED_TELEGRAM_IDS"] = "1,abc" },
+		"bad number":         func(v map[string]string) { v["LOG_TAIL_DEFAULT"] = "x" },
+		"zero live interval": func(v map[string]string) { v["LOG_LIVE_INTERVAL_SECONDS"] = "0" }, // time.NewTicker(0) panics
+		"zero live max":      func(v map[string]string) { v["LOG_LIVE_MAX_SECONDS"] = "0" },
+		"zero live streams":  func(v map[string]string) { v["LOG_LIVE_MAX_STREAMS"] = "0" },
+		"zero file max":      func(v map[string]string) { v["LOG_FILE_MAX_BYTES"] = "0" },
+		"zero tail":          func(v map[string]string) { v["LOG_TAIL_DEFAULT"] = "0" },
+		"no api url at all":  func(v map[string]string) { delete(v, "K8S_API_URL") },
 	}
 	for name, mut := range cases {
 		t.Run(name, func(t *testing.T) {
