@@ -1,0 +1,12 @@
+apiVersion: v2
+name: argocd-entry
+description: >-
+  Bootstrap entry point shared by every environment: ArgoCD (with the
+  helm-secrets/sops tooling in repo-server) plus the root Application that
+  pulls the rest of the platform from deploy/envs/<env>.
+type: application
+version: 0.1.0
+dependencies:
+  - name: argo-cd
+    version: 10.10.3
+    repository: https://argoproj.github.io/argo-helm

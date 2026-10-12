@@ -254,6 +254,8 @@ git commit -m "platform: sops-encrypted dev secrets (tele token, traefik wildcar
 - Consumes: кластер (Task 3), Secret `argocd-age-key` (bootstrap: `kubectl create secret generic argocd-age-key --from-file=agekey.txt=age.key -n argocd`).
 - Produces: `helm install argocd-entry deploy/platform/argocd-entry --set env=dev,gitBranch=<поточна гілка>` (Task 3 `dev-up.sh` викликає після secrets); ArgoCD у ns `argocd`, здатний читати `secrets://`-valuesFiles; застосунок `platform-root`.
 
+> **Реалізовано з відхиленнями:** bootstrap — `scripts/dev-bootstrap.sh` (викликається з `dev-up.sh`): namespace, `argocd-age-key`, секрет доступу до приватного репо `repo-kbot` (GitHub-токен з `.env`, у git не потрапляє), `helm upgrade --install`. Root Application — post-install/upgrade hook (CRD ставиться тим самим релізом). Deployment-и мають префікс `argocd-entry-*` (напр. `argocd-entry-repo-server`). `applicationSet` вимкнено `replicas: 0` (прапора `enabled` у чарті немає). Для `secrets://` увімкнено `HELM_SECRETS_VALUES_ALLOW_PATH_TRAVERSAL` (values поза каталогом чарта) — перевірити в Task 7. Корінь Application резолвить гілку з `origin`: гілку треба запушити.
+
 - [ ] **Step 1: Bootstrap-крок у `dev-up.sh`: створити `argocd-age-key`, якщо немає**
 
 - [ ] **Step 2: Verify — helm-рендер**
