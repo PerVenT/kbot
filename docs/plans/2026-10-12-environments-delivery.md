@@ -284,6 +284,14 @@ git commit -m "platform: argocd-entry chart (argocd + helm-secrets repo-server +
 
 ### Task 6: Платформні застосунки — cert-manager, traefik, redis
 
+> **Реалізовано з відхиленнями (перевірено живим прогоном):**
+> - Замість `deploy/platform/*/application.yaml` і `deploy/envs/dev/applications.yaml`: `deploy/envs/dev` — **Helm-чарт** (Applications у `templates/`), root-app передає йому `gitBranch`/`repoURL` (`helm.parameters`), тож дочірні застосунки йдуть за тією ж гілкою. Спільне джерело правди — `deploy/platform/<x>/values.yaml` + `manifests/`; Applications — multi-source (чарт + `$values` + git-каталог маніфестів).
+> - Traefik → authelia: ExternalName `kbot-authelia` у docker-мережі `kind` (`docker network connect` у `dev-up.sh`), `ServersTransport` з `serverName` і `rootCAsSecrets: home-lab-root` (Secret із `tls.ca`/`ca.crt`, створює bootstrap). Перевірено: `https://auth.kbot.app.home.lab/.well-known/openid-configuration` → 200, TLS довірений через home-lab root.
+> - Секрети bootstrap-ом (sops, ключ `age.key`): `traefik-wildcard`, `home-lab-root`, `redis-auth` (пароль з `kbot-secrets.enc.yaml` — те саме джерело, що й у kbot).
+> - Redis: `Certificate` має sync-wave `-1` (Deployment чекає на `redis-tls`; інакше взаємне блокування). Перевірено fail-closed: чужий CA → `certificate verify failed`, без TLS → reset, без пароля → `NOAUTH`.
+> - **apiserver → issuer:** адреса `192.168.128.33` із вузла недосяжна (hairpin Docker Desktop); `/etc/hosts` вузла вказує на його IP у мережі `kind` (Traefik hostPort 443). Контейнер apiserver отримує **копію** `/etc/hosts` при старті, тому `dev-up.sh` перестворює static pod, лише коли запис змінився. Перевірено: помилки `oidc authenticator` зникли.
+> - З хоста edge перевіряти на `127.0.0.1:443` (`curl --resolve …:127.0.0.1`); перевірка за LAN-адресою — з іншої машини (spec §14).
+
 **Files:**
 - Create: `deploy/platform/cert-manager/application.yaml` (helm-застосунок) + `deploy/platform/cert-manager/mesh-issuer.yaml` (ClusterIssuer selfsigned = mesh CA)
 - Create: `deploy/platform/traefik/application.yaml` (helm-застосунок; hostPorts 80/443; default cert = Secret `traefik-wildcard`; route `auth.kbot.app.home.lab` → `https://<HOST_IP>:9091` через `ServersTransport` з `serverName: auth.kbot.app.home.lab` і `rootCAs` = home-lab-root (ConfigMap); HTTP/`insecureSkipVerify` заборонені)

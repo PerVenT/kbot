@@ -48,7 +48,18 @@ docker network inspect kind --format '{{range .Containers}}{{.Name}} {{end}}' | 
 # 443): the host's LAN IP is not reachable from inside the node under
 # Docker Desktop. The address is re-read every run.
 NODE_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$NODE")
-MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$NODE_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
+if ! MSYS_NO_PATHCONV=1 docker exec "$NODE" grep -q "^$NODE_IP auth.kbot.app.home.lab" /etc/hosts; then
+  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$NODE_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
+  # The apiserver pod got its own copy of /etc/hosts when it started; recreate
+  # the static pod so it resolves the issuer (only when the entry changed).
+  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c 'pod=$(crictl pods --name kube-apiserver -q); [ -z "$pod" ] || { crictl stopp "$pod" && crictl rmp "$pod"; }' >/dev/null
+  echo "dev-up: node hosts updated, apiserver restarting"
+  sleep 5
+  i=0; until kubectl --kubeconfig "$KUBECONFIG_FILE" get nodes >/dev/null 2>&1; do
+    i=$((i + 1)); [ "$i" -lt 60 ] || { echo "dev-up: apiserver did not come back" >&2; exit 1; }
+    sleep 3
+  done
+fi
 
 kubectl --kubeconfig "$KUBECONFIG_FILE" wait --for=condition=Ready node --all --timeout=180s
 

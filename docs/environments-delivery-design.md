@@ -152,8 +152,9 @@ bump-коміт `envs/dev` (з `[skip ci]`, щоб не зациклити па�
   ExternalName → gateway хоста); issuer portless.
 - **authelia недоступна ззовні:** порт `9091` публікується лише на
   `127.0.0.1` (перевірки з хоста); назовні — тільки через Traefik (443).
-  Мережевий шлях Traefik → authelia (docker-мережа vs хост) вирішується в
-  плані, Task 6.
+  Traefik досягає authelia **по імені контейнера `kbot-authelia` у docker-
+  мережі `kind`** (Service `ExternalName`; `dev-up.sh` підключає контейнер
+  до мережі при кожному запуску) — IP хоста в git не потрапляє.
 - **Traefik → authelia — лише HTTPS (HTTP заборонено).** authelia
   віддає `auth-kbot.pem`. SAN сертифіката — лише ім'я, а бекенд адресується
   за IP хоста, тому Traefik використовує `ServersTransport` із
