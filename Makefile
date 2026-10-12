@@ -62,7 +62,7 @@ clean:
 # --- dev environment (docs/environments-delivery-design.md §5) ---------------
 DEV_TOOLS = docker kind kubectl helm sops age
 
-.PHONY: deps-check dev dev-down dev-reset
+.PHONY: deps-check dev dev-down dev-reset dev-image
 
 deps-check:
 	@missing=""; \
@@ -82,3 +82,7 @@ dev-reset:
 	PURGE=1 sh scripts/dev-down.sh
 	rm -rf state
 	$(MAKE) dev
+
+# Build kbot locally and load it into kind (until CI publishes images).
+dev-image:
+	sh scripts/dev-image.sh

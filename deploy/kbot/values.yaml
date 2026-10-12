@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/pervent/kbot
-  # Set by ArgoCD Image Updater (sha-<short>).
+  # Set per environment (deploy/envs/<env>/kbot-values.yaml); CI bumps it.
   tag: ""
   pullPolicy: IfNotPresent
 
@@ -15,9 +15,10 @@ serviceAccount:
   create: true
   name: kbot
 
-# Existing Secret with keys: TELE_TOKEN, OIDC_CLIENT_SECRET, SESSION_ENC_KEY,
-# REDIS_PASSWORD, redis-ca.pem (mounted as files, consumed via *_FILE).
-existingSecret: kbot-secrets
+# Secret rendered from `secrets` (helm-secrets values in deploy/secrets);
+# each key becomes a file under /secrets and a <KEY>_FILE env var.
+secretName: kbot-secrets
+secrets: {}
 
 # Non-secret configuration (ConfigMap -> env).
 env:

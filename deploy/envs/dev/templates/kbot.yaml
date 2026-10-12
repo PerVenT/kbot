@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kbot
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.gitBranch }}
+    path: deploy/kbot
+    helm:
+      valueFiles:
+        - ../envs/dev/kbot-values.yaml
+        # sops-encrypted values, decrypted by the helm-secrets plugin in repo-server
+        - secrets://../secrets/kbot-secrets.enc.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

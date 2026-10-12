@@ -29,15 +29,13 @@ spec:
           envFrom:
             - configMapRef:
                 name: kbot-config
+          # one <KEY>_FILE per secret key; the app reads values from files
+          # (readEnvOrFile), so no secret value is ever in the pod env.
           env:
-            - name: TELE_TOKEN_FILE
-              value: /secrets/TELE_TOKEN
-            - name: OIDC_CLIENT_SECRET_FILE
-              value: /secrets/OIDC_CLIENT_SECRET
-            - name: SESSION_ENC_KEY_FILE
-              value: /secrets/SESSION_ENC_KEY
-            - name: REDIS_PASSWORD_FILE
-              value: /secrets/REDIS_PASSWORD
+            {{- range $k := (keys .Values.secrets | sortAlpha) }}
+            - name: {{ $k }}_FILE
+              value: /secrets/{{ $k }}
+            {{- end }}
           volumeMounts:
             - name: secrets
               mountPath: /secrets
@@ -47,4 +45,4 @@ spec:
       volumes:
         - name: secrets
           secret:
-            secretName: {{ .Values.existingSecret }}
+            secretName: {{ .Values.secretName }}
