@@ -10,3 +10,4 @@ strategy: Recreate
 
 env:
   REDIS_ADDR: rediss://redis.default.svc.cluster.local:6379
+  NAMESPACES: default

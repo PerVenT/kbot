@@ -17,6 +17,7 @@ spec:
         {{- include "kbot.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ .Values.serviceAccount.name }}
+      # the bot acts only with users' tokens; it has no API access of its own
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -30,19 +31,77 @@ spec:
             - configMapRef:
                 name: kbot-config
           # one <KEY>_FILE per secret key; the app reads values from files
-          # (readEnvOrFile), so no secret value is ever in the pod env.
+          # (config.Env.Secret), so no secret value is ever in the pod env.
           env:
             {{- range $k := (keys .Values.secrets | sortAlpha) }}
             - name: {{ $k }}_FILE
               value: /secrets/{{ $k }}
             {{- end }}
+            {{- range $k := .Values.runtimeSecret.keys }}
+            - name: {{ $k }}_FILE
+              value: /secrets-runtime/{{ $k }}
+            {{- end }}
           volumeMounts:
             - name: secrets
               mountPath: /secrets
               readOnly: true
+            {{- if .Values.runtimeSecret.name }}
+            - name: secrets-runtime
+              mountPath: /secrets-runtime
+              readOnly: true
+            {{- end }}
+            {{- if .Values.trust.kubeCAConfigMap }}
+            - name: kube-ca
+              mountPath: /etc/kbot/kube-ca
+              readOnly: true
+            {{- end }}
+            {{- if .Values.trust.redisCASecret }}
+            - name: redis-ca
+              mountPath: /etc/kbot/redis-ca
+              readOnly: true
+            {{- end }}
+            {{- if .Values.trust.oidcCASecret }}
+            - name: oidc-ca
+              mountPath: /etc/kbot/oidc-ca
+              readOnly: true
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
         - name: secrets
           secret:
             secretName: {{ .Values.secretName }}
+        {{- if .Values.runtimeSecret.name }}
+        - name: secrets-runtime
+          secret:
+            secretName: {{ .Values.runtimeSecret.name }}
+        {{- end }}
+        {{- if .Values.trust.kubeCAConfigMap }}
+        - name: kube-ca
+          configMap:
+            name: {{ .Values.trust.kubeCAConfigMap }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
+        {{- if .Values.trust.redisCASecret }}
+        - name: redis-ca
+          secret:
+            secretName: {{ .Values.trust.redisCASecret }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
+        {{- if .Values.trust.oidcCASecret }}
+        - name: oidc-ca
+          secret:
+            secretName: {{ .Values.trust.oidcCASecret }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
