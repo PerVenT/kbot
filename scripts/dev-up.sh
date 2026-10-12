@@ -43,8 +43,12 @@ docker network inspect kind --format '{{range .Containers}}{{.Name}} {{end}}' | 
   || docker network connect kind kbot-authelia
 
 # The apiserver (hostNetwork) must resolve the OIDC issuer; node DNS knows
-# nothing about the zone, so pin it in the node's /etc/hosts.
-MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$HOST_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
+# nothing about the zone, so pin it in the node's /etc/hosts. Point it at the
+# node's own address on the kind network (Traefik listens there on hostPort
+# 443): the host's LAN IP is not reachable from inside the node under
+# Docker Desktop. The address is re-read every run.
+NODE_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$NODE")
+MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$NODE_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
 
 kubectl --kubeconfig "$KUBECONFIG_FILE" wait --for=condition=Ready node --all --timeout=180s
 

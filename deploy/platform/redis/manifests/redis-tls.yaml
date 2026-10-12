@@ -7,7 +7,8 @@ metadata:
   name: redis
   namespace: default
   annotations:
-    argocd.argoproj.io/sync-wave: "4"
+    # before the Deployment: its pod waits for secret redis-tls
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   secretName: redis-tls
   dnsNames:
