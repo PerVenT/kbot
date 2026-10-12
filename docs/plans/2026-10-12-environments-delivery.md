@@ -428,6 +428,12 @@ Expected: Actions-ран на PR успішний (vet/test/build/push sha-об�
 
 ### Task 9: CI — tag: SBOM + cosign + авто-PR у `release/staging`
 
+> **Результати / відхилення (виконано):**
+> - Тег `v*` обробляє той самий воркфлоу: `image` пушить `:vX.Y.Z` (metadata `type=ref,event=tag`), job `release` (лише для тегів, лише якщо коміт тега є в `main`) підписує образ **за digest** (cosign keyless, OIDC `id-token: write`), додає SBOM (syft/`anchore/sbom-action`) як attestation і відкриває PR `release/bump-<tag>` → `release/staging`. Нові actions закріплені на SHA.
+> - Виправлено версію `v0.0.0` у боті: у Docker-збірці немає `.git`, тож `git describe` не працював. Тепер `Dockerfile` приймає `ARG VERSION`, CI передає `git describe --tags --always` (checkout з `fetch-depth: 0`).
+> - Для PR потрібен дозвіл репозиторію *Settings → Actions → Allow GitHub Actions to create pull requests*; якщо `release/staging` захищена — bot-PAT.
+> - `release/staging` треба засіяти з `main` (після merge цієї гілки) перед першим тегом.
+
 **Files:**
 - Modify: `.github/workflows/ci.yaml` (+джоб `release` на `push: tags: ['v*']`: push `:vX.Y.Z`, syft SBOM, cosign sign (червоне зі старого воркфлоу), створити/оновити гілку `release/staging` → commit bump `deploy/envs/staging/kbot-values.yaml` → `gh pr create --base release/staging`)
 

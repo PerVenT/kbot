@@ -4,6 +4,7 @@
 FROM --platform=$BUILDPLATFORM quay.io/projectquay/golang:1.26 AS builder
 ARG TARGETOS
 ARG TARGETARCH
+ARG VERSION=v0.0.0
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -12,7 +13,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    make build TARGETOS=${TARGETOS} TARGETARCH=${TARGETARCH} && \
+    make build TARGETOS=${TARGETOS} TARGETARCH=${TARGETARCH} VERSION=${VERSION} && \
     mv kbot-*-${TARGETOS}-${TARGETARCH} kbot
 # ==========================================
 # Stage 2: Final

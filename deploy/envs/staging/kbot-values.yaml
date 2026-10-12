@@ -1,0 +1,12 @@
+# kbot values for staging. CI opens a PR into release/staging that bumps
+# image.tag on every v* tag; merging that PR is the release decision.
+image:
+  repository: ghcr.io/pervent/kbot
+  tag: v1.0.5
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+strategy: Recreate
+
+env:
+  REDIS_ADDR: rediss://redis.default.svc.cluster.local:6379
