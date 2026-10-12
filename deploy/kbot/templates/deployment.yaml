@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kbot
+  labels:
+    {{- include "kbot.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: {{ .Values.strategy }}
+  selector:
+    matchLabels:
+      {{- include "kbot.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kbot.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kbot
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default "sha-undefined" }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: kbot-config
+          env:
+            - name: TELE_TOKEN_FILE
+              value: /secrets/TELE_TOKEN
+            - name: OIDC_CLIENT_SECRET_FILE
+              value: /secrets/OIDC_CLIENT_SECRET
+            - name: SESSION_ENC_KEY_FILE
+              value: /secrets/SESSION_ENC_KEY
+            - name: REDIS_PASSWORD_FILE
+              value: /secrets/REDIS_PASSWORD
+          volumeMounts:
+            - name: secrets
+              mountPath: /secrets
+              readOnly: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: secrets
+          secret:
+            secretName: {{ .Values.existingSecret }}

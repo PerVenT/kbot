@@ -1,0 +1,43 @@
+image:
+  repository: ghcr.io/pervent/kbot
+  # Set by ArgoCD Image Updater (sha-<short>).
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr
+
+replicaCount: 1
+# Recreate: long polling must never run two pollers at once.
+strategy: Recreate
+
+serviceAccount:
+  create: true
+  name: kbot
+
+# Existing Secret with keys: TELE_TOKEN, OIDC_CLIENT_SECRET, SESSION_ENC_KEY,
+# REDIS_PASSWORD, redis-ca.pem (mounted as files, consumed via *_FILE).
+existingSecret: kbot-secrets
+
+# Non-secret configuration (ConfigMap -> env).
+env:
+  OIDC_ISSUER_URL: https://auth.kbot.app.home.lab
+  OIDC_CLIENT_ID: kbot
+  OIDC_SCOPES: "openid profile groups offline_access"
+  OIDC_USERNAME_CLAIM: preferred_username
+  OIDC_GROUPS_CLAIM: groups
+  REDIS_ADDR: rediss://redis.kbot.app.home.lab:6379
+  REDIS_TLS_CA_FILE: /secrets/redis-ca.pem
+  LOG_TAIL_DEFAULT: "100"
+  LOG_FILE_MAX_BYTES: "10485760"
+  LOG_LIVE_MAX_SECONDS: "300"
+  LOG_LIVE_INTERVAL_SECONDS: "3"
+  LOG_LIVE_MAX_STREAMS: "10"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
