@@ -9,7 +9,7 @@ tags:
   - oidc
   - zero-trust
 description: Telegram-бот для керування Kubernetes-кластером. Дизайн MVP (бот-only, long polling).
-version: 0.1.0
+version: 0.1.1
 ---
 
 # kbot MVP — дизайн застосунку
@@ -111,6 +111,7 @@ flowchart LR
 | `TELE_TOKEN` / `TELE_TOKEN_FILE` | токен бота | обов'язкова |
 | `OIDC_ISSUER_URL` | issuer (решта — з discovery) | обов'язкова |
 | `OIDC_DEVICE_AUTH_URL` | перевизначення device endpoint | з discovery |
+| `OIDC_CA_FILE` | додатковий CA для TLS до провайдера (home-lab root) | системний пул |
 | `OIDC_CLIENT_ID` | ідентифікатор клієнта | `kbot` |
 | `OIDC_CLIENT_SECRET` / `_FILE` | секрет клієнта | порожньо → публічний клієнт |
 | `OIDC_SCOPES` | scopes | `openid profile groups offline_access` |
@@ -121,6 +122,8 @@ flowchart LR
 | `REDIS_TLS_CA_FILE` | CA для перевірки сервера | обов'язкова, якщо TLS |
 | `REDIS_KEY_PREFIX` | префікс ключів | `kbot:` |
 | `SESSION_ENC_KEY` / `_FILE` | ключ AES-256-GCM (32 байти) | обов'язкова |
+| `K8S_API_URL` | адреса apiserver | `https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT` |
+| `K8S_CA_FILE` | CA apiserver (ConfigMap `kube-root-ca.crt`) | `/etc/kbot/kube-ca/ca.crt` |
 | `ALLOWED_TELEGRAM_IDS` | allowlist | порожньо → доступ закритий |
 | `NAMESPACES` | fallback-список namespace | порожньо |
 | `LOG_TAIL_DEFAULT` | рядків у хвості | `100` |
@@ -210,9 +213,10 @@ stateDiagram-v2
 
 - **Mutex на користувача під час refresh.** Провайдер ротує refresh-токени й
   кожен одноразовий, тож паралельний refresh «зламав» би сесію.
-- **Перевірка перед стартом (spike).** Чи видає провайдер refresh-токен для
-  `device_code` і чи працює конфіденційний клієнт. Якщо refresh немає — сесія
-  живе стільки, скільки ID-токен (рекомендовано ≤ 8 год).
+- **Spike виконано** (`docs/spike-device-flow.md`, Authelia 4.39): провайдер
+  видає refresh-токен для `device_code`, конфіденційний клієнт працює, ID-токен
+  містить `preferred_username` і `groups`. Якщо інший провайдер refresh не дасть —
+  сесія живе стільки, скільки ID-токен (рекомендовано ≤ 8 год).
 - «Вийти» видаляє сесію і, за можливості, відкликає refresh-токен.
 
 ### 7.5. Перевірка прав (SSAR)
@@ -378,7 +382,7 @@ Scale-пікер: поточна кількість + `−1 +1 0 1 2 3 5`, да�
 | `auth` | mutex refresh; переходи станів; 401 → refresh → logout |
 | `k8s` | fake clientset + reactor для SSAR і патчів |
 | `logstream` | фейкові годинник і редактор: тротлінг, автостоп, ліміти, 429 |
-| E2E | поза автотестами MVP; ручний чекліст (`docs/kbot-test-stand.md`) |
+| E2E | поза автотестами MVP; ручний чекліст (`docs/kbot-manual-checklist.md`) |
 
 `make test` → `go test ./...`; `make lint` → додається `go vet ./...`.
 
@@ -396,7 +400,8 @@ Scale-пікер: поточна кількість + `−1 +1 0 1 2 3 5`, да�
   `REDIS_PASSWORD` — як файли (K8s Secret).
 - **Мережа:** вихідний доступ до Telegram, OIDC-провайдера, Redis, apiserver.
 
-Деталі й еталонну реалізацію див. `docs/test-stand.md`.
+Dev-середовище, що задовольняє ці передумови (kind + Authelia + Redis TLS +
+ArgoCD): `docs/environments-delivery-design.md`; запуск — `make dev`.
 
 ## 16. Відкладено
 
