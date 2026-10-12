@@ -36,6 +36,9 @@ services:
     # Host :53 is held by Windows ICS, so the published port is DNS_PORT.
     command:
       - "--conf-file=/etc/dnsmasq/dnsmasq.conf"
+      # local=: never forward the zone upstream. Without it AAAA queries go to
+      # UPSTREAM_DNS, which forwards the zone back here: a loop -> SERVFAIL.
+      - "--local=/kbot.app.home.lab/"
       - "--address=/kbot.app.home.lab/${HOST_IP:?HOST_IP is required (run via make dev or scripts/host-ip.sh)}"
       - "--server=${UPSTREAM_DNS:-192.168.129.32}"
     volumes:
