@@ -22,7 +22,9 @@
 - Bump-коміт CI у `main` — обов'язково з `[skip ci]`.
 - Dev-команди виконуються з Git Bash на Windows ( Makefile/скрипти — POSIX sh).
 - Імена в кластері: Secret-и `kbot-secrets`, `traefik-wildcard`, `argocd-age-key`; ArgoCD-застосунки `cert-manager`, `traefik`, `redis`, `kbot`; кореневий — `platform-root`.
-- Kubeconfig dev — `state/kubeconfig`, server `https://api.kbot.app.home.lab:6443`.
+- Kubeconfig dev — `state/kubeconfig`, server `https://127.0.0.1:6443` (хост не досягає власної LAN-адреси через Docker Desktop/WSL mirrored; `127.0.0.1` і `localhost` у `certSANs`). Віддалені клієнти використовують `https://api.kbot.app.home.lab:6443`.
+- Передумова dev: вбудований Kubernetes у Docker Desktop **вимкнений** (конфлікт портів 6443/80/443 з kind). Потрібні `make`, `kind`, `kubectl`, `helm`, `sops`, `age`.
+- `make dev-reset` чистить `state/` **і** compose-томи (ключ шифрування authelia у `state/` пов'язаний з її БД у томі).
 
 ## Review Focus
 

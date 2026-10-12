@@ -107,7 +107,11 @@ Compose керує лише **стабільним** субстратом; kind-
 1. перевірка деп (docker, kind, kubectl, helm);
 2. `docker compose up -d` (authelia, dnsmasq);
 3. `kind create cluster`: extraPortMappings **80/443** (Traefik) + **6443**;
-   `certSANs: api.kbot.app.home.lab`; structured-authn конфіг (issuer
+   `certSANs: api.kbot.app.home.lab, 127.0.0.1, localhost` (локальний
+   kubectl ходить на loopback: хост не досягає власної LAN-адреси через
+   Docker Desktop; віддалені клієнти — на `api.kbot.app.home.lab`);
+   вузол отримує запис `/etc/hosts` для зони (apiserver має резолвити
+   issuer); structured-authn конфіг (issuer
    `https://auth.kbot.app.home.lab`, CA-bundle = home-lab root); kubeconfig →
    `state/`;
 4. секрети dev: якщо `deploy/secrets/*.enc.yaml` відсутні — bootstrap шифрує
