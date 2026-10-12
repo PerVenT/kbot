@@ -2,12 +2,15 @@
 # Generate authelia's runtime secrets into state/authelia/ (gitignored).
 # Idempotent: existing files are kept, so tokens/sessions survive `make dev`.
 set -eu
+# Secrets are owner-only from the moment they are created.
+umask 077
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DIR="$ROOT/state/authelia"
 IMAGE="${AUTHELIA_IMAGE:-authelia/authelia:4.39}"
 
 mkdir -p "$DIR"
+chmod 700 "$DIR"
 
 gen_hex() { # gen_hex <file> <bytes>
   [ -s "$DIR/$1" ] || openssl rand -hex "$2" > "$DIR/$1"
@@ -31,5 +34,8 @@ if [ ! -s "$DIR/client_secret_hash" ]; then
   [ -n "$hash" ] || { echo "authelia-secrets: failed to hash client secret" >&2; exit 1; }
   printf '%s' "$hash" > "$DIR/client_secret_hash"
 fi
+
+# Tighten files left over from runs made before the umask was set.
+chmod 600 "$DIR"/*
 
 echo "authelia-secrets: ready in state/authelia"
