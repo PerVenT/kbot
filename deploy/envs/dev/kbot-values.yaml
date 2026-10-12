@@ -2,7 +2,7 @@
 # until then `make dev-image` builds this tag locally and loads it into kind.
 image:
   repository: ghcr.io/pervent/kbot
-  tag: sha-45aa04c
+  tag: sha-ee56bea
   pullPolicy: IfNotPresent
 
 replicaCount: 1
