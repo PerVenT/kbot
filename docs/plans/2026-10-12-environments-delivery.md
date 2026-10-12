@@ -389,6 +389,12 @@ git commit -m "platform: kbot workload via argocd with sops values and *_FILE to
 
 ### Task 8: CI — main: build + push sha + bump dev
 
+> **Реалізовано з відхиленнями:**
+> - Воркфлоу: `test` (vet/test) → `image` (buildx, multi-arch amd64+arm64, push `sha-<7>` лише на `push`, у PR збірка без push) → `bump-dev` (лише `main`; `concurrency: bump-dev`, `git pull --rebase`, коміт з `[skip ci]`). Тег `v*` додається в Task 9. Перевірено `actionlint` (чисто) і dry-run `sed` на копії `kbot-values.yaml` (змінюється один рядок `tag:`).
+> - Bump пушить у `main` через `GITHUB_TOKEN` (`contents: write`): якщо `main` захищена, потрібен bot-PAT (spec §14). `GITHUB_TOKEN`-коміти й так не запускають воркфлоу.
+> - Для pull приватних образів ghcr `dev-bootstrap.sh` створює секрет `ghcr` із `GITHUB_TOKEN` (потрібен scope `read:packages`; перевірити після першого образу).
+> - `dev-up.sh`: перестворення apiserver тепер перевіряє `/etc/hosts` **самого процесу apiserver** (а не файл вузла) і обробляє кілька sandbox-ів (раніше падало, коли їх було два).
+
 **Files:**
 - Create: `.github/workflows/ci.yaml` (переробка з `feature/test-stand:.github/workflows/ci.yaml`: vet/test → buildx multi-arch → push `:sha-<short>` → bump-джоба: commit `deploy/envs/dev/kbot-values.yaml` з `[skip ci]` у заголовку)
 

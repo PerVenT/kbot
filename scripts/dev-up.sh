@@ -48,15 +48,21 @@ docker network inspect kind --format '{{range .Containers}}{{.Name}} {{end}}' | 
 # 443): the host's LAN IP is not reachable from inside the node under
 # Docker Desktop. The address is re-read every run.
 NODE_IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' "$NODE")
-if ! MSYS_NO_PATHCONV=1 docker exec "$NODE" grep -q "^$NODE_IP auth.kbot.app.home.lab" /etc/hosts; then
-  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$NODE_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts"
-  # The apiserver pod got its own copy of /etc/hosts when it started; recreate
-  # the static pod so it resolves the issuer (only when the entry changed).
-  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c 'pod=$(crictl pods --name kube-apiserver -q); [ -z "$pod" ] || { crictl stopp "$pod" && crictl rmp "$pod"; }' >/dev/null
-  echo "dev-up: node hosts updated, apiserver restarting"
+MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "grep -q '^$NODE_IP auth.kbot.app.home.lab' /etc/hosts || { grep -v 'kbot.app.home.lab' /etc/hosts > /tmp/hosts && printf '%s auth.kbot.app.home.lab api.kbot.app.home.lab\n' '$NODE_IP' >> /tmp/hosts && cat /tmp/hosts > /etc/hosts; }"
+
+# The apiserver got its own copy of /etc/hosts when its pod started, so check
+# what the apiserver process itself sees (not the node's file) and recreate
+# the static pod only if that copy lacks the current address. Several
+# sandboxes can exist (leftovers from earlier restarts): handle each.
+apiserver_sees_issuer() {
+  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c "pid=\$(pgrep -x kube-apiserver | head -n1); [ -n \"\$pid\" ] && grep -q '^$NODE_IP auth.kbot.app.home.lab' /proc/\$pid/root/etc/hosts"
+}
+if ! apiserver_sees_issuer; then
+  MSYS_NO_PATHCONV=1 docker exec "$NODE" sh -c 'for pod in $(crictl pods --name kube-apiserver -q); do crictl stopp "$pod" && crictl rmp "$pod"; done' >/dev/null
+  echo "dev-up: apiserver restarting to pick up the issuer address"
   sleep 5
-  i=0; until kubectl --kubeconfig "$KUBECONFIG_FILE" get nodes >/dev/null 2>&1; do
-    i=$((i + 1)); [ "$i" -lt 60 ] || { echo "dev-up: apiserver did not come back" >&2; exit 1; }
+  i=0; until kubectl --kubeconfig "$KUBECONFIG_FILE" get nodes >/dev/null 2>&1 && apiserver_sees_issuer; do
+    i=$((i + 1)); [ "$i" -lt 60 ] || { echo "dev-up: apiserver did not come back with the issuer address" >&2; exit 1; }
     sleep 3
   done
 fi

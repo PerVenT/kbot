@@ -49,6 +49,15 @@ if [ -n "${GITHUB_TOKEN:-}" ]; then
     '  labels:' '    argocd.argoproj.io/secret-type: repository' \
     'stringData:' '  type: git' "  url: $REPO_URL" '  username: x-access-token' "  password: \"$GITHUB_TOKEN\"" \
     | kubectl apply -f -
+  # pull secret for the private ghcr images CI publishes (the token needs
+  # read:packages; the owner doubles as the registry user name)
+  OWNER=$(printf '%s' "$REPO_URL" | sed -E 's|https://github.com/([^/]+)/.*|\1|')
+  AUTH=$(printf '%s' "$OWNER:$GITHUB_TOKEN" | base64 | tr -d '\n')
+  printf '%s\n' 'apiVersion: v1' 'kind: Secret' 'metadata:' '  name: ghcr' '  namespace: default' \
+    'type: kubernetes.io/dockerconfigjson' 'stringData:' \
+    "  .dockerconfigjson: '{\"auths\":{\"ghcr.io\":{\"auth\":\"$AUTH\"}}}'" \
+    | kubectl apply -f -
+  unset OWNER AUTH
 else
   echo "dev-bootstrap: GITHUB_TOKEN not set (.env) - ArgoCD cannot read the private repo" >&2
 fi
