@@ -21,8 +21,11 @@ services:
       - ./certs/auth-kbot.pem:/certs/auth-kbot.pem:ro
       - ./certs/auth-kbot.key:/certs/auth-kbot.key:ro
       - authelia-data:/data
+    # Never exposed to the LAN: external access goes only through Traefik.
+    # Loopback publish is for host-side checks; Traefik reaches authelia over
+    # the container network (decided in Task 6).
     ports:
-      - "9091:9091"
+      - "127.0.0.1:9091:9091"
 
   dnsmasq:
     build: ./deploy/platform/dnsmasq
