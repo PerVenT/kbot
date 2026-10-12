@@ -344,6 +344,12 @@ git commit -m "platform: cert-manager, traefik (wildcard edge), redis tls via ro
 
 ### Task 7: Workload — kbot через ArgoCD
 
+> **Реалізовано з відхиленнями (перевірено живим прогоном):**
+> - Чарт сам рендерить Secret `kbot-secrets` зі значень `secrets.*` (`templates/secret.yaml`); `*_FILE` генеруються з ключів Secret (`range`), тож у середовищі пода лише `TELE_TOKEN_FILE`/`REDIS_PASSWORD_FILE`, самих значень немає. Ключ `existingSecret` перейменовано на `secretName`. Шлях файлів лишився `/secrets` (як у чарті), а не `/etc/kbot/secrets`.
+> - Application `kbot` — один source: `valueFiles` `../envs/dev/kbot-values.yaml` і `secrets://../secrets/kbot-secrets.enc.yaml` (відносно чарта). Це підтвердило, що `HELM_SECRETS_VALUES_ALLOW_PATH_TRAVERSAL` дозволяє values поза каталогом чарта: застосунок `Synced/Healthy`.
+> - Образу в ghcr ще нема (CI — Task 8): `make dev-image` (`scripts/dev-image.sh`) збирає образ із тегом із `kbot-values.yaml` і завантажує його в kind (`pullPolicy: IfNotPresent`). Для приватних образів ghcr у Task 8 потрібен секрет `ghcr` (`imagePullSecrets`).
+> - Бот у кластері: под `Running`, 0 перезапусків. `telebot.NewBot` викликає `getMe`, тому з хибним токеном процес падав би. Відповідь у Telegram перевіряє користувач.
+
 **Files:**
 - Modify: `deploy/kbot/` (Secret з `secrets.TELE_TOKEN` helm-secrets; env `TELE_TOKEN_FILE=/etc/kbot/secrets/TELE_TOKEN`; volume mount; envFrom ConfigMap)
 - Create: `deploy/envs/dev/kbot-values.yaml` (image.repository `ghcr.io/pervent/kbot`, `image.tag: sha-localplaceholder`, replicaCount 1, Recreate)
