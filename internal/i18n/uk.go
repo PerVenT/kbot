@@ -66,4 +66,8 @@ var uk = map[string]string{
 	"scale.done":         "✅ <b>%s</b>: реплік %d.",
 	"pod.delete.confirm": "Видалити под <b>%s</b> у <b>%s</b>?",
 	"pod.delete.done":    "✅ Под <b>%s</b> видалено.",
+	"access.denied":      "⛔ Доступ закрито. Передайте адміністратору ваш Telegram ID: <code>%d</code>",
+	"login.denied":       "Вхід відхилено.",
+	"login.expired":      "Час входу вичерпано. Спробуйте ще раз.",
+	"login.error":        "Не вдалося завершити вхід. Спробуйте ще раз.",
 }

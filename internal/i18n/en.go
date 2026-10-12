@@ -66,4 +66,8 @@ var en = map[string]string{
 	"scale.done":         "✅ <b>%s</b>: %d replicas.",
 	"pod.delete.confirm": "Delete pod <b>%s</b> in <b>%s</b>?",
 	"pod.delete.done":    "✅ Pod <b>%s</b> deleted.",
+	"access.denied":      "⛔ Access is closed. Give your Telegram ID to an administrator: <code>%d</code>",
+	"login.denied":       "Sign-in was denied.",
+	"login.expired":      "The sign-in time ran out. Please try again.",
+	"login.error":        "Could not complete the sign-in. Please try again.",
 }

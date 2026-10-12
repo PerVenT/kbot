@@ -11,10 +11,10 @@ format:
 	gofmt -s -w ./
 
 lint:
-	golint
+	go vet ./...
 
 test:
-	go test -v
+	go test ./...
 
 update:
 	go mod tidy
