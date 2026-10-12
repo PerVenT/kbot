@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kbot-env-dev
+description: "Dev environment - the Applications the root app pulls (platform and kbot)."
+type: application
+version: 0.1.0

@@ -1,3 +1,11 @@
-kbot*
+# build output at the repo root only (deploy/**/kbot-* must stay trackable)
+/kbot*
 .env
 *.log
+
+# secrets and keys — never commit
+certs/
+age.key
+state/
+# helm dependency build output (Chart.lock stays tracked)
+deploy/platform/argocd-entry/charts/

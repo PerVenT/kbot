@@ -6,7 +6,8 @@ ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download -x
 # RUN apk add --no-cache make
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
@@ -16,7 +17,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # ==========================================
 # Stage 2: Final
 # ==========================================
-FROM scratch
+FROM gcr.io/distroless/static-debian13
+USER nonroot:nonroot
 WORKDIR /app
 COPY --from=builder /src/kbot .
 COPY --from=alpine:latest /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/

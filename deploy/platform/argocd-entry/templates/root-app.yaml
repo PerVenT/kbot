@@ -1,0 +1,30 @@
+# Root Application: everything above ArgoCD is pulled from deploy/envs/<env>.
+# A post-install/upgrade hook, because the Application CRD is installed by
+# the argo-cd subchart in the same release (the CR cannot exist before it).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-root
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.gitBranch }}
+    path: deploy/envs/{{ .Values.env }}
+    # deploy/envs/<env> is a chart: pass the branch down to its Applications
+    helm:
+      parameters:
+        - name: gitBranch
+          value: {{ .Values.gitBranch | quote }}
+        - name: repoURL
+          value: {{ .Values.repoURL | quote }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

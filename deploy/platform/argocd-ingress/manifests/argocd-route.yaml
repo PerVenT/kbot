@@ -1,0 +1,58 @@
+# ArgoCD web UI at https://argocd.kbot.app.home.lab (edge TLS = wildcard).
+# Traefik -> argocd-server is HTTPS too: the server's cert comes from the
+# in-cluster mesh CA (ArgoCD picks up Secret argocd-server-tls by itself) and
+# Traefik verifies it against that CA - no plaintext hop, no skip-verify.
+# The service name follows the argocd-entry release name.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: argocd-server-tls
+  dnsNames:
+    - argocd.kbot.app.home.lab
+    - argocd-entry-server
+    - argocd-entry-server.argocd
+    - argocd-entry-server.argocd.svc
+    - argocd-entry-server.argocd.svc.cluster.local
+  usages:
+    - server auth
+  issuerRef:
+    name: mesh
+    kind: ClusterIssuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  serverName: argocd-entry-server.argocd.svc
+  rootCAs:
+    # cert-manager stores the issuing CA next to the leaf (key ca.crt)
+    - secret: argocd-server-tls
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`argocd.kbot.app.home.lab`)
+      kind: Rule
+      services:
+        - name: argocd-entry-server
+          port: 443
+          scheme: https
+          serversTransport: argocd
+  tls: {}

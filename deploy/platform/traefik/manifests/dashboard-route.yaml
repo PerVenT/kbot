@@ -1,0 +1,41 @@
+# Traefik dashboard at https://traefik.kbot.app.home.lab/dashboard/ (edge TLS,
+# wildcard cert). No auth middleware yet: reachable by whoever reaches :443
+# on the LAN (dev only; the firewall limits it to the subnet).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: dashboard-redirect
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  redirectRegex:
+    regex: ^https://traefik\.kbot\.app\.home\.lab/?$
+    replacement: https://traefik.kbot.app.home.lab/dashboard/
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: dashboard
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`traefik.kbot.app.home.lab`) && PathPrefix(`/`) && !PathPrefix(`/dashboard`) && !PathPrefix(`/api`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: dashboard-redirect
+      services:
+        - name: api@internal
+          kind: TraefikService
+    - match: Host(`traefik.kbot.app.home.lab`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+      kind: Rule
+      services:
+        - name: api@internal
+          kind: TraefikService
+  tls: {}

@@ -1,0 +1,12 @@
+# Edge TLS: the default certificate is the wildcard for *.kbot.app.home.lab.
+# Secret traefik-wildcard is raw-applied by scripts/dev-bootstrap.sh (sops).
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  defaultCertificate:
+    secretName: traefik-wildcard

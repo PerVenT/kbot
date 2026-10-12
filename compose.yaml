@@ -1,0 +1,58 @@
+# Dev substrate: stable services only. The kind cluster is created by
+# scripts/dev-up.sh. Run through `make dev` (it exports HOST_IP).
+name: kbot
+
+services:
+  authelia:
+    image: authelia/authelia:4.39
+    container_name: kbot-authelia
+    restart: unless-stopped
+    command: ["--config", "/config/configuration.yml"]
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      AUTHELIA_SESSION_SECRET_FILE: /secrets/session_secret
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /secrets/storage_key
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /secrets/reset_jwt
+      AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE: /secrets/hmac_secret
+    volumes:
+      - ./deploy/platform/oidc/authelia:/config:ro
+      - ./state/authelia:/secrets:ro
+      # only authelia's own leaf cert/key — not the whole certs/ directory
+      - ./certs/auth-kbot.pem:/certs/auth-kbot.pem:ro
+      - ./certs/auth-kbot.key:/certs/auth-kbot.key:ro
+      - authelia-data:/data
+    # Never exposed to the LAN: external access goes only through Traefik.
+    # Loopback publish is for host-side checks; Traefik reaches authelia over
+    # the container network (decided in Task 6).
+    ports:
+      - "127.0.0.1:9091:9091"
+
+  dnsmasq:
+    build: ./deploy/platform/dnsmasq
+    image: kbot-dnsmasq:dev
+    container_name: kbot-dnsmasq
+    restart: unless-stopped
+    # *.kbot.app.home.lab -> HOST_IP; everything else -> UPSTREAM_DNS.
+    # Host :53 is held by Windows ICS, so the published port is DNS_PORT.
+    command:
+      - "--conf-file=/etc/dnsmasq/dnsmasq.conf"
+      # local=: never forward the zone upstream. Without it AAAA queries go to
+      # UPSTREAM_DNS, which forwards the zone back here: a loop -> SERVFAIL.
+      - "--local=/kbot.app.home.lab/"
+      - "--address=/kbot.app.home.lab/${HOST_IP:?HOST_IP is required (run via make dev or scripts/host-ip.sh)}"
+      - "--server=${UPSTREAM_DNS:-192.168.129.32}"
+    volumes:
+      - ./deploy/platform/dnsmasq/dnsmasq.conf:/etc/dnsmasq/dnsmasq.conf:ro
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "${DNS_PORT:-5300}:53/udp"
+      - "${DNS_PORT:-5300}:53/tcp"
+    healthcheck:
+      test: ["CMD", "nslookup", "auth.kbot.app.home.lab", "127.0.0.1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  authelia-data:

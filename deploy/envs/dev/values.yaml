@@ -1,0 +1,4 @@
+# repoURL/gitBranch are overridden by the root Application (argocd-entry);
+# `main` is the steady-state dev branch.
+repoURL: https://github.com/PerVenT/kbot.git
+gitBranch: main

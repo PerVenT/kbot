@@ -1,0 +1,12 @@
+# kbot values for dev. CI bumps image.tag on every merge to main (Task 8);
+# until then `make dev-image` builds this tag locally and loads it into kind.
+image:
+  repository: ghcr.io/pervent/kbot
+  tag: sha-localplaceholder
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+strategy: Recreate
+
+env:
+  REDIS_ADDR: rediss://redis.default.svc.cluster.local:6379
