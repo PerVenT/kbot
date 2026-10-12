@@ -11,7 +11,7 @@ tags:
   - oidc
   - sops
 description: Dev-середовище однією командою, промоція «тег → staging» через GitOps, межі репозиторіїв kbot/infra. Шаблон DevOps-доставки, придатний для будь-якого продакшн.
-version: 0.1.0
+version: 0.1.1
 ---
 
 # Середовища і доставка — дизайн платформи kbot
@@ -99,7 +99,7 @@ Compose керує лише **стабільним** субстратом; kind-
 
 | compose-сервіс | Роль |
 |---|---|
-| `authelia` | OIDC issuer за Traefik; TLS-термінація на Traefik |
+| `authelia` | OIDC issuer; **сам термінує TLS** на `:9091` (`auth-kbot.pem/.key`); Traefik проксує на нього по HTTPS, ніколи по HTTP |
 | `dnsmasq` | `:53`; зона `kbot.app.home.lab` → IP хоста; решта → upstream |
 
 **`make dev`:**
@@ -135,7 +135,7 @@ bump-коміт `envs/dev` (з `[skip ci]`, щоб не зациклити па�
 |---|---|---|
 | `home-lab-root.pem` | **edge-trust**: довіра пристроїв (ПК/телефон), structured-authn apiserver (issuer CA-bundle) | 2036 |
 | `wildcard-kbot.pem/.key` | **edge TLS**: default cert Traefik, усі імена `*.kbot.app.home.lab` (включно з `auth.`) | Oct 2027 |
-| `auth-kbot.pem/.key` | опція прямого субстратного authelia (staging-вибір infra-репо) | Oct 2027 |
+| `auth-kbot.pem/.key` | **backend TLS**: серверний сертифікат authelia (SAN лише `auth.kbot.app.home.lab`); Traefik перевіряє його через home-lab root | Oct 2027 |
 | cert-manager self-signed CA | **mesh-trust**: тільки всередині кластера (Redis-TLS тощо) | безстроково, у кластері |
 
 Розподіл «edge/mesh» як у справжньому проді: зовнішній користувач довіряє
@@ -146,6 +146,12 @@ bump-коміт `envs/dev` (з `[skip ci]`, щоб не зациклити па�
 - **Єдиний TLS-вхід — Traefik (80/443)**: `auth.kbot.app.home.lab`
   маршрутизується до субстратного authelia (Service без Selector /
   ExternalName → gateway хоста); issuer portless.
+- **Traefik → authelia — лише HTTPS (HTTP заборонено).** authelia
+  віддає `auth-kbot.pem`. SAN сертифіката — лише ім'я, а бекенд адресується
+  за IP хоста, тому Traefik використовує `ServersTransport` із
+  `serverName: auth.kbot.app.home.lab` і `rootCAs` = `home-lab-root.pem`
+  (публічний сертифікат, у кластер як ConfigMap). `insecureSkipVerify` не
+  використовується. Це окрема TLS-сесія від edge-сесії клієнта.
 - **Apiserver:** `certSANs` у kind-конфізі (SAN додається у kind-івський
   serving-cert); kubeconfig несе kind-CA; зовнішнє керування кластером не
   потребує home-lab сертифікатів. Стейджинг — той самий патерн через

@@ -98,13 +98,13 @@ git commit -m "platform: restructure repo, salvage dockerfile/chart/spike from f
 
 **Files:**
 - Create: `compose.yaml`
-- Create: `deploy/platform/oidc/authelia/configuration.yml` (з `feature/test-stand:infra/stand/oidc/authelia/configuration.yml.tpl`, БЕЗ TLS — термінація на Traefik; issuer `https://auth.kbot.app.home.lab`)
+- Create: `deploy/platform/oidc/authelia/configuration.yml` (з `feature/test-stand:infra/stand/oidc/authelia/configuration.yml.tpl`, **із TLS**: `server.tls` на `/certs/auth-kbot.pem|.key`, `certs/` монтується read-only; HTTP до authelia заборонений; issuer `https://auth.kbot.app.home.lab`)
 - Create: `deploy/platform/oidc/authelia/users_database.yml` (з тієї ж гілки — робочі хеші admin/dev/viewer)
 - Create: `deploy/platform/dnsmasq/kbot.app.home.lab.conf`
 - Create: `scripts/host-ip.sh` (друкує LAN IPv4 хоста, не localhost)
 
 **Interfaces:**
-- Produces: `scripts/host-ip.sh` → stdout `HOST_IP` (використають Task 3, 6); compose-сервіси `authelia` (HTTP `:9091` всередині, published `9091:9091` на хості) і `dnsmasq` (`53:53/udp+tcp`), томи на `deploy/platform/oidc/` і dnsmasq-конфіг; env `HOST_IP` для dnsmasq A-записів.
+- Produces: `scripts/host-ip.sh` → stdout `HOST_IP` (використають Task 3, 6); compose-сервіси `authelia` (HTTPS `:9091`, сертифікат `auth-kbot`, published `9091:9091` на хості) і `dnsmasq` (`53:53/udp+tcp`), томи на `deploy/platform/oidc/` і dnsmasq-конфіг; env `HOST_IP` для dnsmasq A-записів.
 
 - [ ] **Step 1: Написати `scripts/host-ip.sh` і вивести HOST_IP**
 
@@ -123,7 +123,7 @@ compose: два сервіси, `restart: unless-stopped`, healthcheck-и (authe
 ```bash
 export HOST_IP=$(sh scripts/host-ip.sh)
 docker compose up -d && docker compose ps
-curl -s http://localhost:9091/api/health || curl -s -o /dev/null -w '%{http_code}\n' http://$HOST_IP:9091/api/health
+curl --resolve auth.kbot.app.home.lab:9091:$HOST_IP --cacert certs/home-lab-root.pem -s https://auth.kbot.app.home.lab:9091/api/health
 ```
 Expected: обидва контейнери `Up`; authelia відповідає (200/OK). Якщо порт 53 зайнятий — чітка помилка бинду; зупинитись і зафіксувати (Review Focus 1).
 
@@ -280,7 +280,7 @@ git commit -m "platform: argocd-entry chart (argocd + helm-secrets repo-server +
 
 **Files:**
 - Create: `deploy/platform/cert-manager/application.yaml` (helm-застосунок) + `deploy/platform/cert-manager/mesh-issuer.yaml` (ClusterIssuer selfsigned = mesh CA)
-- Create: `deploy/platform/traefik/application.yaml` (helm-застосунок; hostPorts 80/443; default cert = Secret `traefik-wildcard`; route `auth.kbot.app.home.lab` → `http://<HOST_IP>:9091`)
+- Create: `deploy/platform/traefik/application.yaml` (helm-застосунок; hostPorts 80/443; default cert = Secret `traefik-wildcard`; route `auth.kbot.app.home.lab` → `https://<HOST_IP>:9091` через `ServersTransport` з `serverName: auth.kbot.app.home.lab` і `rootCAs` = home-lab-root (ConfigMap); HTTP/`insecureSkipVerify` заборонені)
 - Create: `deploy/platform/redis/redis-tls.yaml` (з `feature/test-stand:infra/stand/redis/redis-tls.yaml`; cert через cert-manager mesh CA; `requirepass` з `kbot-secrets`)
 - Create: `deploy/envs/dev/applications.yaml` (застосунки `cert-manager`, `traefik`, `redis`, посилання на `deploy/platform/*`; helm values для env)
 
@@ -307,7 +307,7 @@ curl --resolve auth.kbot.app.home.lab:443:$HOST_IP \
      https://auth.kbot.app.home.lab/.well-known/openid-configuration
 openssl s_client -connect $HOST_IP:443 -servername auth.kbot.app.home.lab </dev/null 2>/dev/null | openssl x509 -noout -subject
 ```
-Expected: HTTP 200; subject = `CN=*.kbot.app.home.lab` (не kind-сертифікат).
+Expected: HTTP 200; subject = `CN=*.kbot.app.home.lab` (не kind-сертифікат). Backend-TLS: у логах Traefik немає `x509`/`tls` помилок до authelia; `curl --cacert certs/home-lab-root.pem https://auth.kbot.app.home.lab:9091/api/health` теж 200 (authelia справді на TLS).
 
 - [ ] **Step 4: Verify — Redis TLS (fail closed)**
 
