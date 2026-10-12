@@ -100,8 +100,9 @@ git commit -m "platform: restructure repo, salvage dockerfile/chart/spike from f
 - Create: `compose.yaml`
 - Create: `deploy/platform/oidc/authelia/configuration.yml` (з `feature/test-stand:infra/stand/oidc/authelia/configuration.yml.tpl`, **із TLS**: `server.tls` на `/certs/auth-kbot.pem|.key`, `certs/` монтується read-only; HTTP до authelia заборонений; issuer `https://auth.kbot.app.home.lab`)
 - Create: `deploy/platform/oidc/authelia/users_database.yml` (з тієї ж гілки — робочі хеші admin/dev/viewer)
-- Create: `deploy/platform/dnsmasq/kbot.app.home.lab.conf`
+- Create: `deploy/platform/dnsmasq/Dockerfile` (alpine + dnsmasq) і `deploy/platform/dnsmasq/dnsmasq.conf` (статичні налаштування; зона й upstream — аргументами з compose; ім'я не `kbot*` — `.gitignore` ігнорує цей префікс)
 - Create: `scripts/host-ip.sh` (друкує LAN IPv4 хоста, не localhost)
+- Create: `scripts/authelia-secrets.sh` (генерує session/storage/reset/hmac, JWKS-ключ, client secret + pbkdf2-хеш у `state/authelia/`; ідемпотентно)
 
 **Interfaces:**
 - Produces: `scripts/host-ip.sh` → stdout `HOST_IP` (використають Task 3, 6); compose-сервіси `authelia` (HTTPS `:9091`, сертифікат `auth-kbot`, published `9091:9091` на хості) і `dnsmasq` (`53:53/udp+tcp`), томи на `deploy/platform/oidc/` і dnsmasq-конфіг; env `HOST_IP` для dnsmasq A-записів.
@@ -130,9 +131,9 @@ Expected: обидва контейнери `Up`; authelia відповідає 
 - [ ] **Step 4: Verify — DNS**
 
 ```bash
-docker run --rm --network kbot_default busybox nslookup auth.kbot.app.home.lab 127.0.0.1
+docker compose exec dnsmasq nslookup auth.kbot.app.home.lab 127.0.0.1
 ```
-Expected: відповідь = `$HOST_IP`. (Ім'я мережі перевірити `docker network ls | grep kbot`.)
+Expected: відповідь = `$HOST_IP`. Порт `:53` на хості зайнятий ICS, тому dnsmasq публікується на `DNS_PORT` (5300); `nslookup -port` на Windows ненадійний — зовнішній запит перевіряти сирим DNS-клієнтом (UDP і TCP) або `dig -p 5300`. Доступ за LAN-адресою потребує allow-правил Windows Firewall (spec §14).
 
 - [ ] **Step 5: Verify — OIDC discovery через порт (попередня перевірка конфігу authelia)**
 

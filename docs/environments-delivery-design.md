@@ -263,9 +263,18 @@ docs/                    # специфікації і плани
 
 ## 14. Ризики й застереження
 
-- **Порт 53 на Windows-хості** (dnsmasq): можливий конфлікт із системним
-  резолвером/ICS — перевірити на реалізації; fallback — альтернативний порт
-  і ручні hosts-записи.
+- **Порт 53 на Windows-хості** (dnsmasq): **підтверджено конфлікт** —
+  `:53` тримає Windows ICS (`SharedAccess`, `ipnathlp.dll`), а публікація
+  `<LAN-IP>:53` у Docker Desktop приймається, але трафік до контейнера не
+  доходить. dnsmasq публікується на `DNS_PORT` (за замовч. **5300**; `5353`
+  займає mDNS). Клієнти не ходять на нестандартний порт — потрібен DNS-
+  форвардер зони на `:5300` або hosts-записи.
+- **Windows Firewall:** адаптер у категорії `Public` без allow-правил для
+  Docker блокує вхідні на `:5300`/`:9091`/`:80`/`:443` за LAN-адресою
+  (з loopback усе працює). Потрібні явні правила `LocalSubnet` або
+  категорія `Private`.
+- **Годинник хоста:** authelia падає на NTP-перевірці при зсуві >3с;
+  у dev це `ntp.disable_failure: true` (попередження, не фатально).
 - **Порти 80/443** можуть бути зайняті локальними сервісами — перевірити.
 - **Docker Desktop (Windows)** publish портів: доступ із телефона по LAN
   залежить від behavior Docker Desktop + Windows Firewall — якщо ні, dev
@@ -286,3 +295,5 @@ docs/                    # специфікації і плани
 | `IMAGE` | `ghcr.io/pervent/kbot` | |
 | `K8S_VERSION` | 1.31+ | structured authentication |
 | `UPSTREAM_DNS` | `192.168.129.32` | для dnsmasq dev |
+| `DNS_PORT` | `5300` | опублікований порт dnsmasq (`:53` зайнятий ICS) |
+| `HOST_IP` | LAN IPv4 хоста | `scripts/host-ip.sh`; відповідь dnsmasq для зони |

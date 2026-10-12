@@ -1,0 +1,94 @@
+# kbot — Authelia OIDC provider (schema for 4.39+). Shared by all environments.
+# Contains no secrets: session/storage/reset/HMAC come from *_FILE env vars,
+# the issuer key and client secret hash are read via the `template` filter
+# from /secrets (generated into state/authelia by scripts/authelia-secrets.sh).
+
+theme: auto
+
+server:
+  address: 'tcp://0.0.0.0:9091'
+  tls:
+    key: /certs/auth-kbot.key
+    certificate: /certs/auth-kbot.pem
+
+log:
+  level: info
+
+# A desktop host clock drifting >3s must not stop the dev OIDC provider:
+# keep the NTP check as a warning, not a fatal startup failure.
+ntp:
+  disable_failure: true
+
+totp:
+  issuer: kbot.app.home.lab
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: one_factor
+
+session:
+  cookies:
+    - domain: kbot.app.home.lab
+      authelia_url: https://auth.kbot.app.home.lab
+
+storage:
+  local:
+    path: /data/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /data/notification.txt
+
+identity_providers:
+  oidc:
+    jwks:
+      - key_id: kbot-1
+        algorithm: RS256
+        use: sig
+        key: {{ secret "/secrets/jwks.pem" | mindent 10 "|" | msquote }}
+    claims_policies:
+      kbot_policy:
+        id_token:
+          - preferred_username
+          - groups
+    clients:
+      - client_id: kbot
+        client_name: kbot
+        client_secret: {{ secret "/secrets/client_secret_hash" | squote }}
+        public: false
+        authorization_policy: one_factor
+        consent_mode: implicit
+        redirect_uris:
+          - https://auth.kbot.app.home.lab/oidc/callback
+        response_types:
+          - code
+        grant_types:
+          - refresh_token
+          - urn:ietf:params:oauth:grant-type:device_code
+        scopes:
+          - openid
+          - profile
+          - groups
+          - offline_access
+        claims_policy: kbot_policy
+      - client_id: kbot-cli
+        client_name: kbot-cli
+        public: true
+        authorization_policy: one_factor
+        consent_mode: implicit
+        redirect_uris:
+          - https://auth.kbot.app.home.lab/oidc/callback
+        response_types:
+          - code
+        grant_types:
+          - refresh_token
+          - urn:ietf:params:oauth:grant-type:device_code
+        scopes:
+          - openid
+          - profile
+          - groups
+          - offline_access
+        claims_policy: kbot_policy

@@ -1,0 +1,21 @@
+# kbot dev — Authelia file backend. Dev-only test users; passwords are
+# kbot-admin / kbot-dev / kbot-viewer (argon2id hashes, not secrets).
+users:
+  admin:
+    displayname: 'Admin'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$HBGMiRNXCWSoso2ngKKMzw$CdY7xVRFvVFbUWM2KCIUFZ8QQ7dsNpjLypJAPTNYpKA'
+    email: admin@kbot.app.home.lab
+    groups:
+      - kbot-admins
+  dev:
+    displayname: 'Dev'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$U5d/bjrNI4d0cdNyHbGefA$AaeWgOraxs7JmmINoWcYP6Gx1fQfqrthPdKuVr9g7Ts'
+    email: dev@kbot.app.home.lab
+    groups:
+      - kbot-devs
+  viewer:
+    displayname: 'Viewer'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$Dhg1JwyZRBpgcjD3jWtNDg$OvJ/VXeXKsD1tzHenfzCd8VLUvS4Y1lqxUBJ6KuUcAY'
+    email: viewer@kbot.app.home.lab
+    groups:
+      - kbot-viewers

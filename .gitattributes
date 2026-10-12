@@ -1,0 +1,2 @@
+# shell scripts must stay LF (run in Git Bash, containers, CI)
+*.sh text eol=lf
