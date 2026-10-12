@@ -83,7 +83,8 @@ ArgoCD підхопить.
 ```text
 PR → main        vet + test + збірка образу (без push)
 merge у main     образ ghcr.io/pervent/kbot:sha-<short> → bump-коміт
-                 deploy/envs/dev/kbot-values.yaml [skip ci] → dev-ArgoCD оновлюється
+                 deploy/envs/dev/kbot-values.yaml → dev-ArgoCD оновлюється
+                 (коміт робить GITHUB_TOKEN, тому нового запуску CI немає)
 тег vX.Y.Z       образ :vX.Y.Z + SBOM (syft) + підпис (cosign keyless)
                  → авто-PR у release/staging з бампом deploy/envs/staging/kbot-values.yaml
 ```
@@ -106,6 +107,11 @@ cosign verify ghcr.io/pervent/kbot:v1.0.6 \
   --certificate-identity-regexp 'https://github.com/PerVenT/kbot/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
+
+Перевірка підпису потребує cosign v3 (образ підписано в новому форматі bundle/referrers).
+Якщо колись замінити `GITHUB_TOKEN` на bot-PAT для bump-коміту, поверніть `[skip ci]`
+у повідомлення bump-коміту, але тоді тегуйте коміт перед bump-ом (теги на `[skip ci]`
+не запускають CI).
 
 Налаштування репозиторію для релізу: *Settings → Actions → General → Allow
 GitHub Actions to create pull requests*. Якщо `release/staging` захищена,
