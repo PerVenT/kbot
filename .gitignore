@@ -1,3 +1,8 @@
 kbot*
 .env
 *.log
+
+# secrets and keys — never commit
+certs/
+age.key
+state/
