@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestPaginate(t *testing.T) {
@@ -116,5 +118,23 @@ func TestBackRowIsBackAndHomeSideBySide(t *testing.T) {
 	row := BackRow(env(1), Target{Screen: "pods"})
 	if len(row) != 2 || row[0].Target.Screen != "pods" || row[1].Target.Screen != "home" {
 		t.Fatalf("%+v", row)
+	}
+}
+
+func TestPadWidthWidensShortTextOnly(t *testing.T) {
+	short := PadWidth("Home")
+	if !strings.HasPrefix(short, "Home\n") || utf8.RuneCountInString(short) < MinBubbleRunes {
+		t.Fatalf("short text must get an invisible spacer line, got %q", short)
+	}
+	if strings.TrimSpace(strings.ReplaceAll(short, "\u2800", "")) != "Home" {
+		t.Fatalf("the spacer must be invisible, got %q", short)
+	}
+	wide := strings.Repeat("x", MinBubbleRunes)
+	if PadWidth(wide) != wide {
+		t.Fatal("text that is already wide must stay untouched")
+	}
+	multi := "a\n" + wide
+	if PadWidth(multi) != multi {
+		t.Fatal("any wide line is enough")
 	}
 }

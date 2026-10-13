@@ -113,17 +113,19 @@ func (b *Bot) deliver(c telebot.Context, rep Reply) error {
 		return nil
 	}
 	opts := []any{telebot.ModeHTML}
+	text := r.Text
 	if len(r.Keyboard) > 0 {
 		opts = append(opts, markup(r.Keyboard))
+		text = ui.PadWidth(text)
 	}
 	var err error
 	if rep.Edit && c.Callback() != nil {
-		err = c.Edit(r.Text, opts...)
+		err = c.Edit(text, opts...)
 		if errors.Is(err, telebot.ErrSameMessageContent) {
 			err = nil
 		}
 	} else {
-		err = c.Send(r.Text, opts...)
+		err = c.Send(text, opts...)
 	}
 	if err != nil {
 		return err
@@ -156,10 +158,12 @@ func (b *Bot) onLogin(u User, res auth.LoginResult) {
 		return
 	}
 	opts := []any{telebot.ModeHTML}
+	text := rep.Rendered.Text
 	if len(rep.Rendered.Keyboard) > 0 {
 		opts = append(opts, markup(rep.Rendered.Keyboard))
+		text = ui.PadWidth(text)
 	}
-	if _, err := b.tb.Send(telebot.ChatID(u.ID), rep.Rendered.Text, opts...); err != nil {
+	if _, err := b.tb.Send(telebot.ChatID(u.ID), text, opts...); err != nil {
 		b.log.Error("send login result failed", "tg_id", u.ID, "error", redact(err.Error(), b.token))
 	}
 }
