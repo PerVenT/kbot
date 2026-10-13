@@ -40,7 +40,7 @@ func TestPagerRow(t *testing.T) {
 		t.Fatal("single page needs no pager")
 	}
 	row := PagerRow(e, "nodes", Params{"ns": "dev"}, 1, 3)
-	if len(row) != 3 || row[0].Label != "◀" || row[1].Label != "2/3" || row[2].Label != "▶" {
+	if len(row) != 3 || row[0].Label != "◀︎" || row[1].Label != "2/3" || row[2].Label != "▶︎" {
 		t.Fatalf("%+v", row)
 	}
 	if row[0].Target.Params["page"] != "0" || row[2].Target.Params["page"] != "2" || row[0].Target.Params["ns"] != "dev" {

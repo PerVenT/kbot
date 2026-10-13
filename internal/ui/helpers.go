@@ -61,18 +61,18 @@ func withPage(p Params, page int) Params {
 	return out
 }
 
-// PagerRow is `◀ n/m ▶`; nil when there is a single page.
+// PagerRow is `◀︎ n/m ▶︎`; nil when there is a single page.
 func PagerRow(env *Env, screen string, p Params, cur, pages int) []Button {
 	if pages <= 1 {
 		return nil
 	}
 	var row []Button
 	if cur > 0 {
-		row = append(row, Button{Label: "◀", Target: &Target{Screen: screen, Params: withPage(p, cur-1)}})
+		row = append(row, Button{Label: "◀︎", Target: &Target{Screen: screen, Params: withPage(p, cur-1)}})
 	}
 	row = append(row, Button{Label: fmt.Sprintf("%d/%d", cur+1, pages), Target: &Target{Screen: screen, Params: withPage(p, cur)}})
 	if cur < pages-1 {
-		row = append(row, Button{Label: "▶", Target: &Target{Screen: screen, Params: withPage(p, cur+1)}})
+		row = append(row, Button{Label: "▶︎", Target: &Target{Screen: screen, Params: withPage(p, cur+1)}})
 	}
 	return row
 }

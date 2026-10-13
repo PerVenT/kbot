@@ -173,7 +173,7 @@ func (b *Bot) startLive(_ context.Context, tg int64, token, ns, pod, container s
 	if err != nil {
 		return err
 	}
-	msg, err := b.tb.Send(telebot.ChatID(tg), "▶ <b>"+ui.Esc(pod)+"</b> / "+ui.Esc(container), telebot.ModeHTML)
+	msg, err := b.tb.Send(telebot.ChatID(tg), "▶︎ <b>"+ui.Esc(pod)+"</b> / "+ui.Esc(container), telebot.ModeHTML)
 	if err != nil {
 		_ = rc.Close()
 		return fmt.Errorf("live message: %s", redact(err.Error(), b.token))
@@ -204,9 +204,9 @@ func (e *liveEditor) Edit(_ context.Context, text string) error {
 }
 
 func (e *liveEditor) Done(_ context.Context, _ logstream.Reason) {
-	text := "⏹"
+	text := "■"
 	if e.last != "" {
-		text = e.last + "\n⏹"
+		text = e.last + "\n■"
 	}
 	_, _ = e.tb.Edit(e.msg, text, telebot.ModeHTML)
 }
