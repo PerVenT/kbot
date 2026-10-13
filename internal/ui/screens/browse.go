@@ -45,7 +45,7 @@ func nodesScreen(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, error)
 	for _, n := range page {
 		icon := "✓"
 		if !n.Ready {
-			icon = "⚠︎"
+			icon = "△"
 		}
 		rows = append(rows, []ui.Button{btn(icon+" "+n.Name, "node", "name", n.Name)})
 	}

@@ -45,7 +45,7 @@ func TestPodBackGoesToItsListWithWorkloadContext(t *testing.T) {
 	v := render(t, env, "pod", podParams)
 	for _, row := range v.Rows {
 		for _, b := range row {
-			if b.Label == "◀︎ Back" {
+			if b.Label == "← Back" {
 				if b.Target.Screen != "pods" || b.Target.Params["name"] != "web" || b.Target.Params["kind"] != "deployments" {
 					t.Fatalf("%+v", b.Target)
 				}

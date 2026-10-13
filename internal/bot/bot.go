@@ -173,7 +173,7 @@ func (b *Bot) startLive(_ context.Context, tg int64, token, ns, pod, container s
 	if err != nil {
 		return err
 	}
-	msg, err := b.tb.Send(telebot.ChatID(tg), "▶︎ <b>"+ui.Esc(pod)+"</b> / "+ui.Esc(container), telebot.ModeHTML)
+	msg, err := b.tb.Send(telebot.ChatID(tg), "⏵ <b>"+ui.Esc(pod)+"</b> / "+ui.Esc(container), telebot.ModeHTML)
 	if err != nil {
 		_ = rc.Close()
 		return fmt.Errorf("live message: %s", redact(err.Error(), b.token))

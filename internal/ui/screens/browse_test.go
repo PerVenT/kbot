@@ -151,7 +151,7 @@ func TestPodsListAndBackTarget(t *testing.T) {
 	var back *ui.Target
 	for _, row := range v.Rows {
 		for _, b := range row {
-			if b.Label == "◀︎ Back" {
+			if b.Label == "← Back" {
 				back = b.Target
 			}
 		}
@@ -162,7 +162,7 @@ func TestPodsListAndBackTarget(t *testing.T) {
 	v = render(t, env, "pods", ui.Params{"ns": "dev"})
 	for _, row := range v.Rows {
 		for _, b := range row {
-			if b.Label == "◀︎ Back" && b.Target.Screen != "ns" {
+			if b.Label == "← Back" && b.Target.Screen != "ns" {
 				t.Fatalf("back from namespace pods returns to ns: %+v", b.Target)
 			}
 		}
