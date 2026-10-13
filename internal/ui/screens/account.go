@@ -36,10 +36,10 @@ func loginBegin(ctx context.Context, env *ui.Env, _ ui.Params) (ui.View, error) 
 	}
 	return ui.View{
 		Text: env.T("login.begin", ui.Esc(da.UserCode)),
-		Rows: [][]ui.Button{
-			{{Label: env.T("login.open"), URL: link}},
-			{btn(env.T("login.cancel"), "login.cancel")},
-		},
+		Rows: ui.Pair(
+			ui.Button{Label: env.T("login.open"), URL: link},
+			btn(env.T("login.cancel"), "login.cancel"),
+		),
 	}, nil
 }
 
@@ -49,14 +49,12 @@ func loginCancel(_ context.Context, env *ui.Env, _ ui.Params) (ui.View, error) {
 }
 
 func home(ctx context.Context, env *ui.Env, _ ui.Params) (ui.View, error) {
-	var rows [][]ui.Button
+	var items []ui.Button
 	if env.Authz.Can(ctx, k8s.Action{Verb: "list", Resource: "nodes"}) {
-		rows = append(rows, []ui.Button{btn(env.T("home.nodes"), "nodes")})
+		items = append(items, btn(env.T("home.nodes"), "nodes"))
 	}
-	rows = append(rows,
-		[]ui.Button{btn(env.T("home.namespaces"), "namespaces")},
-		[]ui.Button{btn(env.T("home.settings"), "settings")},
-	)
+	items = append(items, btn(env.T("home.namespaces"), "namespaces"), btn(env.T("home.settings"), "settings"))
+	rows := ui.Pair(items...)
 	return ui.View{
 		Text: env.T("home.title", ui.Esc(env.Username), ui.Esc(strings.Join(env.Groups, ", "))),
 		Rows: rows,
@@ -66,11 +64,10 @@ func home(ctx context.Context, env *ui.Env, _ ui.Params) (ui.View, error) {
 func settings(_ context.Context, env *ui.Env, _ ui.Params) (ui.View, error) {
 	return ui.View{
 		Text: env.T("settings.title"),
-		Rows: [][]ui.Button{
-			{btn(env.T("settings.lang"), "lang")},
-			{btn(env.T("settings.logout"), "logout.confirm")},
-			ui.HomeRow(env),
-		},
+		Rows: append(ui.Pair(
+			btn(env.T("settings.lang"), "lang"),
+			btn(env.T("settings.logout"), "logout.confirm"),
+		), ui.HomeRow(env)),
 	}, nil
 }
 

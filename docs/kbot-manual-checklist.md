@@ -32,7 +32,7 @@ Authelia: `admin` (група `kbot-admins`), `dev` (`kbot-devs`), `viewer`
 
 ## Дії
 - ☐ Restart Deployment `t` → «Перезапуск запущено»; `kubectl -n default rollout status deploy/t` бачить новий rollout.
-- ☐ Scale `t` на 3 → підтвердження → `kubectl get deploy t` = 3.
+- ☐ (workload під ArgoCD: у dev `replicas` і `restartedAt` у `ignoreDifferences`, інакше selfHeal одразу повертає значення з git) Scale `t` на 3 → підтвердження → `kubectl get deploy t` = 3.
 - ☐ Delete pod → підтвердження → под зникає (і відтворюється контролером).
 - ☐ Для кожної дії в логах бота є рядок `audit` з `tg_id`, `username`, `action`, `resource`, `result` (`kubectl -n default logs deploy/kbot | grep audit`).
 
@@ -45,6 +45,7 @@ Authelia: `admin` (група `kbot-admins`), `dev` (`kbot-devs`), `viewer`
 
 ## Стійкість
 - ☐ `kubectl -n default scale deploy redis --replicas=0` → будь-яка кнопка: «Тимчасова помилка», жодних змін у кластері; після `--replicas=1` бот відновлюється сам.
+  Відповідь має прийти за кілька секунд (Redis-таймаути 2 с). Redis у dev без персистентності: після його рестарту сесії зникають — потрібен новий вхід (це очікувано).
 - ☐ Перемкнути мову (Налаштування → Мова) → усі екрани англійською/українською; мова переживає вихід.
 - ☐ Секрети не в git: `git grep -n "client_secret\|SESSION_ENC_KEY" -- ':!docs' ':!internal' ':!cmd' ':!deploy/platform/oidc'` не знаходить значень.
 

@@ -93,16 +93,16 @@ func namespacesScreen(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, e
 
 func nsScreen(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, error) {
 	ns := p.Get("ns")
-	var rows [][]ui.Button
+	var items []ui.Button
 	for _, k := range []k8s.Kind{k8s.Deployments, k8s.StatefulSets, k8s.DaemonSets} {
 		if env.Authz.Can(ctx, k8s.Action{Verb: "list", Group: "apps", Resource: string(k), Namespace: ns}) {
-			rows = append(rows, []ui.Button{btn(kindLabel(env, k), "workloads", "ns", ns, "kind", string(k))})
+			items = append(items, btn(kindLabel(env, k), "workloads", "ns", ns, "kind", string(k)))
 		}
 	}
 	if env.Authz.Can(ctx, k8s.Action{Verb: "list", Resource: "pods", Namespace: ns}) {
-		rows = append(rows, []ui.Button{btn(env.T("ns.pods"), "pods", "ns", ns)})
+		items = append(items, btn(env.T("ns.pods"), "pods", "ns", ns))
 	}
-	rows = append(rows, ui.BackRow(env, ui.Target{Screen: "namespaces"}))
+	rows := append(ui.Pair(items...), ui.BackRow(env, ui.Target{Screen: "namespaces"}))
 	return ui.View{Text: env.T("ns.title", ui.Esc(ns)), Rows: rows}, nil
 }
 
@@ -143,14 +143,15 @@ func workloadScreen(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, err
 	if err != nil {
 		return ui.View{}, err
 	}
-	rows := [][]ui.Button{{btn(env.T("workload.pods"), "pods", "ns", ns, "kind", string(kind), "name", name)}}
+	items := []ui.Button{btn(env.T("workload.pods"), "pods", "ns", ns, "kind", string(kind), "name", name)}
 	if env.Authz.Can(ctx, k8s.Action{Verb: "patch", Group: "apps", Resource: string(kind), Namespace: ns, Name: name}) {
-		rows = append(rows, []ui.Button{btn(env.T("workload.restart"), "restart", "ns", ns, "kind", string(kind), "name", name)})
+		items = append(items, btn(env.T("workload.restart"), "restart", "ns", ns, "kind", string(kind), "name", name))
 	}
 	if kind != k8s.DaemonSets &&
 		env.Authz.Can(ctx, k8s.Action{Verb: "patch", Group: "apps", Resource: string(kind), Subresource: "scale", Namespace: ns, Name: name}) {
-		rows = append(rows, []ui.Button{btn(env.T("workload.scale"), "scale", "ns", ns, "kind", string(kind), "name", name)})
+		items = append(items, btn(env.T("workload.scale"), "scale", "ns", ns, "kind", string(kind), "name", name))
 	}
+	rows := ui.Pair(items...)
 	rows = append(rows, ui.BackRow(env, ui.Target{Screen: "workloads", Params: ui.Params{"ns": ns, "kind": string(kind)}}))
 	return ui.View{
 		Text: env.T("workload.info", ui.Esc(w.Name), kindLabel(env, kind), w.Ready, w.Desired, ui.Age(w.Created, now())),

@@ -42,17 +42,17 @@ func podScreen(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, error) {
 	if err != nil {
 		return ui.View{}, err
 	}
-	rows := [][]ui.Button{{{Label: env.T("pod.describe"), Target: podTarget("describe", p)}}}
+	items := []ui.Button{{Label: env.T("pod.describe"), Target: podTarget("describe", p)}}
 	if env.Authz.Can(ctx, k8s.Action{Verb: "list", Resource: "events", Namespace: ns}) {
-		rows = append(rows, []ui.Button{{Label: env.T("pod.events"), Target: podTarget("events", p)}})
+		items = append(items, ui.Button{Label: env.T("pod.events"), Target: podTarget("events", p)})
 	}
 	if env.Authz.Can(ctx, k8s.Action{Verb: "get", Resource: "pods", Subresource: "log", Namespace: ns, Name: name}) {
-		rows = append(rows, []ui.Button{{Label: env.T("pod.logs"), Target: podTarget("logs", p)}})
+		items = append(items, ui.Button{Label: env.T("pod.logs"), Target: podTarget("logs", p)})
 	}
 	if env.Authz.Can(ctx, k8s.Action{Verb: "delete", Resource: "pods", Namespace: ns, Name: name}) {
-		rows = append(rows, []ui.Button{{Label: env.T("pod.delete"), Target: podTarget("pod.delete", p)}})
+		items = append(items, ui.Button{Label: env.T("pod.delete"), Target: podTarget("pod.delete", p)})
 	}
-	rows = append(rows, ui.BackRow(env, podBack(p)))
+	rows := append(ui.Pair(items...), ui.BackRow(env, podBack(p)))
 	return ui.View{
 		Text: env.T("pod.info", ui.Esc(d.Name), ui.Esc(d.Phase), d.Ready, d.Restarts, ui.Esc(d.Node), ui.Esc(d.IP), ui.Age(d.Created, now())),
 		Rows: rows,

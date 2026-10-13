@@ -201,6 +201,12 @@ func TestRedisOptionsUsesCAAndPassword(t *testing.T) {
 	if o.Password != "pw" {
 		t.Fatal("password not applied")
 	}
+	// An unreachable Redis must fail a request fast ("temporary error"), not
+	// hang the chat for tens of seconds on go-redis defaults (5s dial, 3 retries).
+	inRange := func(d time.Duration) bool { return d > 0 && d <= 2*time.Second } // zero would mean the slow go-redis default
+	if !inRange(o.DialTimeout) || !inRange(o.ReadTimeout) || !inRange(o.WriteTimeout) || o.MaxRetries != 1 {
+		t.Fatalf("timeouts too generous: dial=%v read=%v write=%v retries=%d", o.DialTimeout, o.ReadTimeout, o.WriteTimeout, o.MaxRetries)
+	}
 	c.RedisCAFile = filepath.Join(t.TempDir(), "missing.pem")
 	if _, err := c.RedisOptions(); err == nil {
 		t.Fatal("missing CA must fail")

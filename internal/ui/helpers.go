@@ -82,8 +82,26 @@ func ConfirmView(env *Env, summary string, yes, no Target) View {
 	}}}
 }
 
+// BackRow is the footer of a screen: "Back" and "Home" side by side.
 func BackRow(env *Env, to Target) []Button {
-	return []Button{{Label: env.T("btn.back"), Target: &to}}
+	return []Button{
+		{Label: env.T("btn.back"), Target: &to},
+		{Label: env.T("btn.home"), Target: &Target{Screen: "home"}},
+	}
+}
+
+// Pair lays buttons out two per row (an odd last one takes the full row), so
+// menus look the same everywhere.
+func Pair(buttons ...Button) [][]Button {
+	var rows [][]Button
+	for i := 0; i < len(buttons); i += 2 {
+		end := i + 2
+		if end > len(buttons) {
+			end = len(buttons)
+		}
+		rows = append(rows, buttons[i:end])
+	}
+	return rows
 }
 
 func HomeRow(env *Env) []Button {

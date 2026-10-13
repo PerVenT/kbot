@@ -238,5 +238,11 @@ func (c *Config) RedisOptions() (*redis.Options, error) {
 	}
 	o.TLSConfig = &tls.Config{RootCAs: pool, ServerName: host, MinVersion: tls.VersionTLS12}
 	o.Password = c.RedisPassword
+	// Fail fast when Redis is down: every request touches it, and go-redis
+	// defaults (5s dial, 3 retries) would hang the chat for tens of seconds.
+	o.DialTimeout = 2 * time.Second
+	o.ReadTimeout = 2 * time.Second
+	o.WriteTimeout = 2 * time.Second
+	o.MaxRetries = 1
 	return o, nil
 }

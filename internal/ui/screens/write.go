@@ -113,9 +113,10 @@ func scalePicker(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, error)
 	for _, n := range []int{0, 1, 2, 3, 5} {
 		presets = append(presets, to(strconv.Itoa(n), n))
 	}
+	rows := append(ui.Pair(step...), ui.Pair(presets...)...)
 	return ui.View{
 		Text: env.T("scale.title", ui.Esc(p.Get("name")), cur),
-		Rows: [][]ui.Button{step, presets, ui.BackRow(env, *wlTarget("workload", p))},
+		Rows: append(rows, ui.BackRow(env, *wlTarget("workload", p))),
 	}, nil
 }
 

@@ -87,16 +87,14 @@ func logsView(ctx context.Context, env *ui.Env, p ui.Params) (ui.View, error) {
 			text += env.T("logs.cut")
 		}
 	}
-	return ui.View{Text: text, Rows: [][]ui.Button{
-		{
-			{Label: "50", Target: logTarget("logs.view", p, "tail", "50")},
-			{Label: "100", Target: logTarget("logs.view", p, "tail", "100")},
-			{Label: "500", Target: logTarget("logs.view", p, "tail", "500")},
-		},
-		{{Label: env.T("logs.file"), Target: logTarget("logs.file", p)}},
-		{{Label: env.T("logs.live"), Target: logTarget("logs.live", p)}},
-		ui.BackRow(env, *podTarget("pod", p)),
-	}}, nil
+	rows := ui.Pair(
+		ui.Button{Label: "50", Target: logTarget("logs.view", p, "tail", "50")},
+		ui.Button{Label: "100", Target: logTarget("logs.view", p, "tail", "100")},
+		ui.Button{Label: "500", Target: logTarget("logs.view", p, "tail", "500")},
+		ui.Button{Label: env.T("logs.file"), Target: logTarget("logs.file", p)},
+		ui.Button{Label: env.T("logs.live"), Target: logTarget("logs.live", p)},
+	)
+	return ui.View{Text: text, Rows: append(rows, ui.BackRow(env, *podTarget("pod", p)))}, nil
 }
 
 // checkFresh is the "before executing" access review: never from the cache.

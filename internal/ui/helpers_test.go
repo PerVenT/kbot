@@ -90,3 +90,31 @@ func TestParams(t *testing.T) {
 		t.Fatal("nil Params must be safe")
 	}
 }
+
+func TestPairChunksTwoPerRow(t *testing.T) {
+	mk := func(n int) []Button {
+		var out []Button
+		for i := 0; i < n; i++ {
+			out = append(out, Button{Label: string(rune('a' + i)), Target: &Target{Screen: "x"}})
+		}
+		return out
+	}
+	for n, want := range map[int][]int{0: nil, 1: {1}, 2: {2}, 3: {2, 1}, 5: {2, 2, 1}} {
+		rows := Pair(mk(n)...)
+		if len(rows) != len(want) {
+			t.Fatalf("n=%d: %d rows, want %d", n, len(rows), len(want))
+		}
+		for i, r := range rows {
+			if len(r) != want[i] {
+				t.Fatalf("n=%d row %d has %d buttons, want %d", n, i, len(r), want[i])
+			}
+		}
+	}
+}
+
+func TestBackRowIsBackAndHomeSideBySide(t *testing.T) {
+	row := BackRow(env(1), Target{Screen: "pods"})
+	if len(row) != 2 || row[0].Target.Screen != "pods" || row[1].Target.Screen != "home" {
+		t.Fatalf("%+v", row)
+	}
+}
