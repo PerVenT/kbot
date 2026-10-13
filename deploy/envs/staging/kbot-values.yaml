@@ -2,7 +2,7 @@
 # image.tag on every v* tag; merging that PR is the release decision.
 image:
   repository: ghcr.io/pervent/kbot
-  tag: v1.0.6
+  tag: v1.1.0
   pullPolicy: IfNotPresent
 
 replicaCount: 1
