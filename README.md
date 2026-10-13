@@ -49,6 +49,10 @@ kind (k8s 1.31, OIDC-автентифікація через authelia), ArgoCD, 
 
 Після `make dev`: `export KUBECONFIG="$PWD/state/kubeconfig"`.
 
+### Після перезапуску Docker або ПК
+
+Docker перегенеровує `/etc/hosts` вузла kind, і запис `auth.kbot.app.home.lab` зникає: apiserver перестає перевіряти OIDC-токени (у його логах `oidc: authenticator not initialized`), а бот розлогінює користувачів і не показує розділ «Вузли». Лікування: запустити `make dev` ще раз (він відновить запис і перезапустить apiserver).
+
 ### DNS і довіра до сертифікатів
 
 Зона `kbot.app.home.lab` (`auth.`, `traefik.`, `argocd.`, `api.`) віддається
