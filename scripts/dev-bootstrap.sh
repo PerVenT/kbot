@@ -63,6 +63,34 @@ else
 fi
 unset GITHUB_TOKEN
 
+# --- kbot runtime values: exist only on this machine, never in git ----------
+umask 077
+mkdir -p state/kbot
+[ -s state/kbot/session_enc_key ] || head -c 32 /dev/urandom | base64 | tr -d '\n' > state/kbot/session_enc_key
+ALLOWED=$(grep -E '^ALLOWED_TELEGRAM_IDS=' .env 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\r"')
+if [ -z "$ALLOWED" ]; then
+  echo "dev-bootstrap: ALLOWED_TELEGRAM_IDS is empty in .env - the bot will refuse everyone" >&2
+fi
+kubectl -n default create secret generic kbot-runtime \
+  --from-file=OIDC_CLIENT_SECRET=state/authelia/client_secret \
+  --from-file=SESSION_ENC_KEY=state/kbot/session_enc_key \
+  --from-literal=ALLOWED_TELEGRAM_IDS="$ALLOWED" \
+  --dry-run=client -o yaml | kubectl apply -f -
+# the home-lab root, so the bot can verify the OIDC issuer's TLS certificate
+kubectl -n default create secret generic kbot-oidc-ca \
+  --from-file=ca.crt=certs/home-lab-root.pem --dry-run=client -o yaml | kubectl apply -f -
+
+# --- in-cluster name for the OIDC issuer -------------------------------------
+# Pods resolve auth.kbot.app.home.lab to Traefik's Service (same TLS path as a
+# browser); CoreDNS has no idea about the zone otherwise.
+COREFILE=$(kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')
+if ! printf '%s' "$COREFILE" | grep -q 'auth.kbot.app.home.lab'; then
+  NEW=$(printf '%s\n' "$COREFILE" | sed 's|^\([[:space:]]*\)kubernetes cluster.local|\1rewrite name exact auth.kbot.app.home.lab traefik.traefik.svc.cluster.local\n\1kubernetes cluster.local|')
+  kubectl -n kube-system create configmap coredns --from-literal=Corefile="$NEW" --dry-run=client -o yaml | kubectl apply -f -
+  kubectl -n kube-system rollout restart deploy/coredns
+  kubectl -n kube-system rollout status deploy/coredns --timeout=120s
+fi
+
 helm dependency build "$CHART"
 helm upgrade --install argocd-entry "$CHART" --namespace argocd \
   --set env="$ENV_NAME" --set gitBranch="$GIT_BRANCH" --wait --timeout 8m

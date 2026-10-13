@@ -5,6 +5,20 @@ dev-кластер піднімається однією командою, об�
 Дизайн: [`docs/environments-delivery-design.md`](docs/environments-delivery-design.md),
 план: [`docs/plans/2026-10-12-environments-delivery.md`](docs/plans/2026-10-12-environments-delivery.md).
 
+## Бот
+
+Telegram-бот для керування Kubernetes кнопками (лише приватний чат, без вхідних
+портів). Користувач входить через OIDC (device flow) і діє **під власною
+ідентичністю**: права визначає k8s RBAC, а не бот.
+
+Можливості: вузли, namespaces, workloads, поди (describe, events), логи (хвіст,
+`.txt`, Live), restart/scale/delete pod із підтвердженням і аудитом, uk/en.
+
+Налаштування — змінні середовища (повна таблиця: `docs/mvp-design.md` §6);
+обов'язкові: `TELE_TOKEN`, `OIDC_ISSUER_URL`, `SESSION_ENC_KEY` (base64 від 32 байт),
+`REDIS_TLS_CA_FILE`, `ALLOWED_TELEGRAM_IDS`. Секрети можна передавати файлами
+(`X_FILE`). Ручна перевірка: `docs/kbot-manual-checklist.md`.
+
 ## Dev-середовище: `make dev`
 
 Піднімає локально: compose-основу (authelia з власним TLS, dnsmasq), кластер
@@ -34,6 +48,10 @@ kind (k8s 1.31, OIDC-автентифікація через authelia), ArgoCD, 
 | `make dev-image` | Збирає kbot локально й вантажить у kind (без CI) |
 
 Після `make dev`: `export KUBECONFIG="$PWD/state/kubeconfig"`.
+
+### Після перезапуску Docker або ПК
+
+Docker перегенеровує `/etc/hosts` вузла kind, і запис `auth.kbot.app.home.lab` зникає: apiserver перестає перевіряти OIDC-токени (у його логах `oidc: authenticator not initialized`), а бот розлогінює користувачів і не показує розділ «Вузли». Лікування: запустити `make dev` ще раз (він відновить запис і перезапустить apiserver).
 
 ### DNS і довіра до сертифікатів
 

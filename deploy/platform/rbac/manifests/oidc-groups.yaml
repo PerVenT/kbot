@@ -1,0 +1,43 @@
+# RBAC for the OIDC groups (apiserver prefixes them with `oidc:`).
+# admins: whole cluster. devs/viewers: only the `default` namespace, so they
+# cannot `list namespaces` and exercise the NAMESPACES fallback in the bot.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-kbot-admins
+subjects:
+  - kind: Group
+    name: "oidc:kbot-admins"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: oidc-kbot-devs
+  namespace: default
+subjects:
+  - kind: Group
+    name: "oidc:kbot-devs"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: edit
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: oidc-kbot-viewers
+  namespace: default
+subjects:
+  - kind: Group
+    name: "oidc:kbot-viewers"
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io

@@ -1,6 +1,7 @@
 # Spike — device flow (refresh-токен і конфіденційний клієнт)
 
-Дата: 2026-10-11 · Провайдер: **Authelia 4.39** · Стенд: `docs/test-stand.md`
+Дата: 2026-10-11 · Провайдер: **Authelia 4.39** · Стенд на момент spike: старий Vagrant-стенд (видалений);
+конфіг клієнтів `kbot`/`kbot-cli` перенесено в `deploy/platform/oidc/authelia/configuration.yml`
 
 ## Питання
 
@@ -38,10 +39,6 @@
 
 ## Відтворення
 
-```bash
-# у VM, після `vagrant up`
-sudo OIDC_ISSUER=https://auth.kbot.app.home.lab bash /home/vagrant/kbot/scripts/spike-device-flow.sh
-```
-
-Скрипт: `infra/stand/scripts/spike-device-flow.sh`. Ручний крок — підтвердити
-логін у браузері за `verification_uri_complete`, потім опитування token-ендпоінта.
+Скрипт зі старого стенду видалено. Повторна перевірка проти поточного стенду
+(`make dev`) входить у ручний чекліст MVP (`docs/kbot-manual-checklist.md`):
+реальний логін бота дає ті самі токени.

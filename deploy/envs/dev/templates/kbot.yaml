@@ -19,7 +19,17 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: default
+  # The bot (and kubectl) may scale or restart workloads; selfHeal must not
+  # undo that. Replicas and the restart stamp are runtime state, not desired state.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+        - /spec/template/metadata/annotations/kubectl.kubernetes.io~1restartedAt
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
