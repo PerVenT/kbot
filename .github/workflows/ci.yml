@@ -1,6 +1,7 @@
 name: kbot CI/CD
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - develop
