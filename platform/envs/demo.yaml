@@ -1,0 +1,14 @@
+# demo-контур (1:1 з prod та dev-gitops, відрізняються лише значеннями)
+global:
+  baseDomain: demo.example.com
+  clusterIssuer: letsencrypt-demo
+  internalClusterIssuer: mesh
+  ssoNamespace: authelia
+  argocdNamespace: argocd
+  caSecret: mesh-ca-public
+
+meshCA:
+  enabled: true
+
+bundle:
+  enabled: true

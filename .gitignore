@@ -1,0 +1,31 @@
+# Secrets & local state
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+state/
+.cache/
+
+# Go build artifacts
+apps/kbot/kbot
+apps/kbot/kbot.exe
+apps/kbot/bin/
+apps/kbot/dist/
+
+# Helm packages
+*.tgz
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+
+BACKLOG.md

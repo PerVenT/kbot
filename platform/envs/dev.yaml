@@ -1,0 +1,14 @@
+# Зовнішній dev-контур через ArgoCD (приклад 1:1 зі staging/prod; замініть домен під ваш dev-стенд)
+global:
+  baseDomain: dev.example.com
+  clusterIssuer: mesh
+  internalClusterIssuer: mesh
+  ssoNamespace: authelia
+  argocdNamespace: argocd
+  caSecret: mesh-ca-public
+
+meshCA:
+  enabled: true
+
+bundle:
+  enabled: true

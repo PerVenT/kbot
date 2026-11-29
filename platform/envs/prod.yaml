@@ -1,0 +1,14 @@
+# Production-контур (ідентичні чарти, жорсткіші політики/домен)
+global:
+  baseDomain: example.com
+  clusterIssuer: letsencrypt-prod
+  internalClusterIssuer: mesh
+  ssoNamespace: authelia
+  argocdNamespace: argocd
+  caSecret: mesh-ca-public
+
+meshCA:
+  enabled: true
+
+bundle:
+  enabled: true

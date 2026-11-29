@@ -1,0 +1,47 @@
+{{- $domain := required "global.baseDomain is required" .Values.global.baseDomain }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: authelia-domain-config
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+stringData:
+  domain.yml: |
+    session:
+      cookies:
+        - domain: {{ $domain | quote }}
+          authelia_url: {{ printf "https://auth.%s" $domain | quote }}
+          default_redirection_url: {{ printf "https://app.%s" $domain | quote }}
+    access_control:
+      rules:
+        - domain: {{ printf "auth.%s" $domain | quote }}
+          policy: bypass
+        {{- range .Values.extraBypassSubdomains }}
+        - domain: {{ printf "%s.%s" . $domain | quote }}
+          policy: bypass
+        {{- end }}
+        - domain: {{ printf "*.%s" $domain | quote }}
+          policy: one_factor
+    identity_providers:
+      oidc:
+        clients:
+          - client_name: ArgoCD
+            client_id: argocd
+            client_secret: '{{ "{{ secret \"/secrets/oidc/argocd_client_secret_hash\" }}" }}'
+            public: false
+            authorization_policy: one_factor
+            consent_mode: implicit
+            require_pkce: false
+            claims_policy: argocd
+            redirect_uris:
+              - {{ printf "https://argocd.%s/auth/callback" $domain | quote }}
+            scopes:
+              - openid
+              - profile
+              - email
+              - groups
+            grant_types:
+              - authorization_code
+            response_types:
+              - code
+            token_endpoint_auth_method: client_secret_basic

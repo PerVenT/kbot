@@ -1,0 +1,59 @@
+global:
+  baseDomain: ""
+  clusterIssuer: ""
+  ssoNamespace: authelia
+  caSecret: mesh-ca-public
+
+forwardAuth:
+  enabled: true
+
+traefik:
+  fullnameOverride: traefik
+  accessLog:
+    enabled: true
+
+  ports:
+    web:
+      http:
+        redirections:
+          entryPoint:
+            to: websecure
+            scheme: https
+            permanent: true
+
+  gateway:
+    enabled: true
+    name: platform-gateway
+    listeners:
+      web:
+        port: 8000
+        protocol: HTTP
+        namespacePolicy:
+          from: All
+      websecure:
+        port: 8443
+        protocol: HTTPS
+        namespacePolicy:
+          from: All
+        certificateRefs:
+          - name: traefik-wildcard-tls
+          
+  providers:
+    kubernetesCRD:
+      enabled: true
+      allowCrossNamespace: true
+    kubernetesIngress:
+      enabled: true    
+    kubernetesGateway:
+      enabled: true
+
+  experimental:
+    plugins:
+      jwt:
+        moduleName: github.com/agilezebra/jwt-middleware
+        version: v1.6.0
+
+  volumes:
+    - name: mesh-ca-public
+      mountPath: /etc/ssl/mesh
+      type: secret

@@ -1,0 +1,15 @@
+# kbot — Unified DevOps & Kubernetes Learning Platform
+
+Єдиний 3-шаровий монорепозиторій курсу **Prometheus `GlobalLogic DEVOPS101`**: від Go Telegram-бота (`apps/kbot`) через контейнеризацію, локальний Kubernetes (`infra/local`), платформу з Gateway API + SSO (`platform/charts`), Helm/Canary/GitHub Release, CI/CD, Terraform + Flux + SOPS до повної Observability (`OTEL + Prometheus + Loki + Grafana`).
+
+## Структура
+
+```text
+kbot/
+├── apps/kbot/           # Шар 3: Додаток (Go, Dockerfile, Makefile, Helm chart)
+├── platform/            # Шар 2: Платформа (Gateway API, SSO, GitOps, Observability)
+├── infra/               # Шар 1: Кластер та інфраструктура (local k3d/kind + Terraform GKE)
+├── scripts/             # Утиліти та git hooks (kubeplugin, gitleaks)
+├── pipeline/            # Jenkins / GitLab CI конвеєри
+├── docs/                # Concept, MVP, ADR
+```
