@@ -32,7 +32,7 @@ stringData:
             authorization_policy: one_factor
             consent_mode: implicit
             require_pkce: false
-            claims_policy: argocd
+            claims_policy: default
             redirect_uris:
               - {{ printf "https://argocd.%s/auth/callback" $domain | quote }}
             scopes:
@@ -45,3 +45,6 @@ stringData:
             response_types:
               - code
             token_endpoint_auth_method: client_secret_basic
+          {{- with .Values.extraOidcClients }}
+          {{- toYaml . | nindent 10 }}
+          {{- end }}

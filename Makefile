@@ -105,6 +105,7 @@ dev: ensure-cluster helm-deps ## Розгорнути платформу (cert-m
 	kubectl wait --for=condition=Ready certificate/traefik-wildcard-tls -n traefik --timeout=60s
 	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
 	helm upgrade --install authelia $(CHARTS_DIR)/authelia --create-namespace --namespace $(SSO_NAMESPACE) --wait -f $(ENV_FILE)
+	bash $(PLAT_SCRIPTS)/render-k8s-oidc.sh
 	helm upgrade --install whoami $(SMOKE_DIR) --create-namespace --namespace whoami -f $(ENV_FILE)
 
 dev-gitops: dev ## Платформа + Argo CD (OIDC)

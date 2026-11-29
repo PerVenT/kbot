@@ -11,3 +11,21 @@ meshCA:
 
 bundle:
   enabled: true
+
+extraOidcClients:
+  - client_id: kbot
+    client_name: kbot
+    public: true
+    authorization_policy: one_factor
+    consent_mode: implicit
+    claims_policy: default
+    scopes:
+      - openid
+      - profile
+      - groups
+      - offline_access
+    grant_types:
+      - urn:ietf:params:oauth:grant-type:device_code
+      - refresh_token
+    response_types: []
+    token_endpoint_auth_method: none

@@ -34,6 +34,14 @@ up() {
   if [[ "$ENGINE" == podman ]]; then
     extra+=(--k3s-arg "--kubelet-arg=feature-gates=KubeletInUserNamespace=true@all")
   fi
+  mkdir -p "${PWD}/state/k3d"
+  if [[ ! -s "${PWD}/state/k3d/auth-config.yaml" ]]; then
+    cat > "${PWD}/state/k3d/auth-config.yaml" <<'EOF'
+apiVersion: apiserver.config.k8s.io/v1
+kind: AuthenticationConfiguration
+jwt: []
+EOF
+  fi
   # --servers-memory/--agents-memory — нативний ліміт RAM у k3d;
   # ліміт CPU k3d не підтримує → застосовуємо після створення через '$ENGINE update'
   k3d cluster create "$K3D_CLUSTER" \
@@ -47,6 +55,8 @@ up() {
     --kubeconfig-update-default \
     --kubeconfig-switch-context \
     --wait \
+    --volume "${PWD}/state/k3d:/etc/rancher/k3s/oidc@server:*" \
+    --k3s-arg "--kube-apiserver-arg=authentication-config=/etc/rancher/k3s/oidc/auth-config.yaml@server:*" \
     --k3s-arg "--disable=traefik@server:*"
 
   # shellcheck disable=SC2046  # імена нод без пробілів; без mapfile — сумісно з bash 3.2 (macOS)

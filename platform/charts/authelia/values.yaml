@@ -3,6 +3,7 @@ global:
   internalClusterIssuer: ""
 
 extraBypassSubdomains: []
+extraOidcClients: []
 
 authelia:
   pod:
@@ -77,7 +78,7 @@ authelia:
             key:
               path: /secrets/oidc/jwks.pem
         claims_policies:
-          argocd:
+          default:
             id_token:
               - preferred_username
               - groups

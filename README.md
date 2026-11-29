@@ -14,3 +14,13 @@ kbot/
 ├── pipeline/            # Jenkins / GitLab CI конвеєри
 ├── docs/                # Concept, MVP, ADR
 ```
+## CI/CD Workflow
+
+```mermaid
+flowchart LR
+    DEV["git push → develop"] --> TEST["GH Actions: go test + helm lint"]
+    TEST --> BUILD["Build multi-arch image (amd64/arm64)"]
+    BUILD --> GHCR["Push → ghcr.io/pervent/kbot:<tag>"]
+    GHCR --> BUMP["Commit new image.tag → app/helm/values.yaml"]
+    BUMP --> ARGO["Argo CD auto-sync → Kubernetes"]
+```
