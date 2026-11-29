@@ -38,7 +38,7 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag }}{{ if .Values.image.arch }}-{{ .Values.image.arch }}{{ end }}"
+          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{ if .Values.image.arch }}-{{ .Values.image.arch }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: {{ .Values.secret.env }}
@@ -51,6 +51,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: sessionEncKey
+            - name: ALLOWED_TELEGRAM_IDS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name }}
+                  key: allowedTelegramIds
+                  optional: true
             - name: OIDC_ISSUER_URL
               value: {{ .Values.oidc.issuerUrl | default (printf "https://auth.%s" (required "global.baseDomain or oidc.issuerUrl is required" .Values.global.baseDomain)) | quote }}
             - name: OIDC_CLIENT_ID

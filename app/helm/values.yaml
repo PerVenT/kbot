@@ -12,7 +12,7 @@ replicaCount: 1
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
   repository: ghcr.io/pervent
-  tag: "v0.1.0"
+  tag: "" # за замовчуванням бере .Chart.AppVersion (із git-тега при helm package)
   arch: ""
   pullPolicy: IfNotPresent
 
@@ -23,6 +23,7 @@ secret:
   key: token
   token: ""
   sessionEncKey: ""
+  allowedTelegramIds: ""
 
 oidc:
   issuerUrl: ""

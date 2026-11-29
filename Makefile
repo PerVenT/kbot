@@ -34,7 +34,8 @@ APP        := kbot
 REGISTRY   ?= ghcr.io/pervent
 PLATFORMS  ?= linux/amd64,linux/arm64
 GO_IMAGE   ?= quay.io/projectquay/golang:1.26
-VERSION    ?= $(shell git describe --tags --exact-match 2>/dev/null || echo "$$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)")
+VERSION       ?= $(shell git describe --tags --exact-match 2>/dev/null || echo "$$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)")
+CHART_VERSION := $(patsubst v%,%,$(VERSION))
 TARGETOS   ?= $(shell uname -s | tr '[:upper:]' '[:lower:]')
 TARGETARCH ?= $(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
 IMAGE      := $(REGISTRY)/$(APP):$(VERSION)
@@ -168,9 +169,9 @@ push: ## Запушити OCI multi-arch образ у REGISTRY
 		$(IMG_ENGINE) manifest push $(IMAGE) docker://$(IMAGE); \
 	fi
 
-helm-package: ## Запакувати Helm-чарт kbot у ./state
+helm-package: ## Запакувати Helm-чарт kbot у ./state (версія з git-тега)
 	@mkdir -p $(STATE_DIR)
-	helm package $(APP_DIR)/helm -d $(STATE_DIR)
+	helm package $(APP_DIR)/helm --version $(CHART_VERSION) --app-version $(VERSION) -d $(STATE_DIR)
 
 clean: ## Видалити зібрані бінарники, Helm-пакети та образ/manifest
 	rm -f $(STATE_DIR)/$(APP)-*
