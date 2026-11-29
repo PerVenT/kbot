@@ -114,6 +114,8 @@ dev-gitops: dev ## Платформа + Argo CD (OIDC)
 		-f $(ENV_FILE) \
 		-f $(STATE_DIR)/argocd/oidc-values.yml \
 		--set-file 'argo-cd.configs.secret.extra.oidc\.argocd\.clientSecret=$(STATE_DIR)/authelia/argocd_client_secret'
+	helm upgrade --install gitops platform/gitops --namespace $(ARGOCD_NAMESPACE) \
+		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH)
 
 lint: ## Перевірити всі Helm-чарти та bash-скрипти
 	helm lint $(SMOKE_DIR) -f $(ENV_FILE)

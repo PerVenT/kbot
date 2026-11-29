@@ -13,7 +13,7 @@ spec:
   project: default
   sources:
     - repoURL: {{ $repoURL | quote }}
-      targetRevision: {{ $.Values.targetRevision | quote }}
+      targetRevision: {{ .targetRevision | default $.Values.targetRevision | quote }}
       path: {{ .path | quote }}
       helm:
         releaseName: {{ .name }}
@@ -21,7 +21,7 @@ spec:
           - values.yaml
           - {{ printf "$values/platform/envs/%s.yaml" $env }}
     - repoURL: {{ $repoURL | quote }}
-      targetRevision: {{ $.Values.targetRevision | quote }}
+      targetRevision: {{ .targetRevision | default $.Values.targetRevision | quote }}
       ref: values
   destination:
     server: https://kubernetes.default.svc

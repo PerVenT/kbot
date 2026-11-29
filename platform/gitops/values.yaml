@@ -24,3 +24,8 @@ apps:
     namespace: argocd
     path: platform/charts/argocd
     wave: "4"
+  - name: kbot
+    namespace: kbot
+    path: app/helm
+    targetRevision: develop
+    wave: "5"
