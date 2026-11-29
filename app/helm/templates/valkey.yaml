@@ -1,0 +1,89 @@
+{{- if .Values.valkey.enabled }}
+{{- $fullName := include "kbot.fullname" . }}
+{{- $valkeyName := printf "%s-valkey" $fullName }}
+{{- $issuer := .Values.global.internalClusterIssuer | default "mesh" }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $valkeyName }}-tls
+  labels:
+    {{- include "kbot.labels" . | nindent 4 }}
+spec:
+  secretName: {{ $valkeyName }}-tls
+  issuerRef:
+    name: {{ $issuer | quote }}
+    kind: ClusterIssuer
+  dnsNames:
+    - {{ $valkeyName | quote }}
+    - {{ printf "%s.%s.svc" $valkeyName .Release.Namespace | quote }}
+    - {{ printf "%s.%s.svc.cluster.local" $valkeyName .Release.Namespace | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $valkeyName }}
+  labels:
+    {{- include "kbot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: valkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $valkeyName }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $valkeyName }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: valkey
+    spec:
+      containers:
+        - name: valkey
+          image: "{{ .Values.valkey.image.repository }}:{{ .Values.valkey.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          args:
+            - valkey-server
+            - --port
+            - "0"
+            - --tls-port
+            - "6379"
+            - --tls-cert-file
+            - /tls/tls.crt
+            - --tls-key-file
+            - /tls/tls.key
+            - --tls-ca-cert-file
+            - /tls/ca.crt
+            - --tls-auth-clients
+            - "no"
+          ports:
+            - name: tls-valkey
+              containerPort: 6379
+              protocol: TCP
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ $valkeyName }}-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $valkeyName }}
+  labels:
+    {{- include "kbot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: valkey
+spec:
+  type: ClusterIP
+  ports:
+    - port: 6379
+      targetPort: tls-valkey
+      protocol: TCP
+      name: tls-valkey
+  selector:
+    app.kubernetes.io/name: {{ $valkeyName }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

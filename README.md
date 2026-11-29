@@ -6,9 +6,10 @@
 
 ```text
 kbot/
-├── apps/kbot/           # Шар 3: Додаток (Go, Dockerfile, Makefile, Helm chart)
+├── app/                 # Шар 3: Додаток (Go, Dockerfile, Helm chart)
 ├── platform/            # Шар 2: Платформа (Gateway API, SSO, GitOps, Observability)
 ├── infra/               # Шар 1: Кластер та інфраструктура (local k3d/kind + Terraform GKE)
+├── state/               # Локальні артефакти збірки (бінарники, .tgz, секрети — в .gitignore)
 ├── scripts/             # Утиліти та git hooks (kubeplugin, gitleaks)
 ├── pipeline/            # Jenkins / GitLab CI конвеєри
 ├── docs/                # Concept, MVP, ADR

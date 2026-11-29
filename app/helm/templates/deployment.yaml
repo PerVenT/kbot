@@ -38,7 +38,7 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag }}-{{ .Values.image.arch | default "amd64" }}"
+          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag }}{{ if .Values.image.arch }}-{{ .Values.image.arch }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: {{ .Values.secret.env }}
@@ -46,6 +46,25 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: {{ .Values.secret.key }}
+            - name: SESSION_ENC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name }}
+                  key: sessionEncKey
+            - name: OIDC_ISSUER_URL
+              value: {{ .Values.oidc.issuerUrl | default (printf "https://auth.%s" (required "global.baseDomain or oidc.issuerUrl is required" .Values.global.baseDomain)) | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ .Values.oidc.clientId | quote }}
+            {{- if .Values.oidc.useMeshCA }}
+            - name: OIDC_CA_FILE
+              value: /tls/valkey/ca.crt
+            {{- end }}
+            - name: REDIS_ADDR
+              value: {{ printf "rediss://%s-valkey:6379" (include "kbot.fullname" .) | quote }}
+            - name: REDIS_TLS_CA_FILE
+              value: /tls/valkey/ca.crt
+            - name: K8S_CA_FILE
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -62,14 +81,23 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with .Values.volumeMounts }}
           volumeMounts:
+            - name: valkey-ca
+              mountPath: /tls/valkey
+              readOnly: true
+            {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
-          {{- end }}
-      {{- with .Values.volumes }}
+            {{- end }}
       volumes:
+        - name: valkey-ca
+          secret:
+            secretName: {{ printf "%s-valkey-tls" (include "kbot.fullname" .) }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
