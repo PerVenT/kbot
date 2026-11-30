@@ -108,7 +108,7 @@ dev: ensure-cluster helm-deps ## Розгорнути платформу (cert-m
 	bash $(PLAT_SCRIPTS)/render-k8s-oidc.sh
 	helm upgrade --install whoami $(SMOKE_DIR) --create-namespace --namespace whoami -f $(ENV_FILE)
 
-dev-gitops: dev ## Платформа + Argo CD (OIDC)
+dev-gitops: dev ## Платформа + Argo CD
 	bash $(PLAT_SCRIPTS)/render-argocd-oidc.sh
 	helm upgrade --install argocd $(CHARTS_DIR)/argocd --create-namespace --namespace $(ARGOCD_NAMESPACE) --wait \
 		-f $(ENV_FILE) \
