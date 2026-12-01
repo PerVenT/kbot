@@ -26,6 +26,15 @@ up() {
   ensure_tool kubectl
   use_podman_socket
 
+  if k3d cluster list 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$K3D_CLUSTER"; then
+    log "Кластер '$K3D_CLUSTER' вже існує (зупинений) — запускаю..."
+    k3d cluster start "$K3D_CLUSTER"
+    k3d kubeconfig merge "$K3D_CLUSTER" --kubeconfig-switch-context >/dev/null
+    wait_nodes_ready
+    show_summary "k3d-${K3D_CLUSTER}-"
+    return 0
+  fi
+
   local agents=$(( NODES - 1 ))
   log "Створюю k3d-кластер '$K3D_CLUSTER' (1 server + $agents agents, рушій $ENGINE)"
   # Rootless Podman: kubelet не може писати в /proc/sys/{vm/overcommit_memory,kernel/panic}

@@ -17,6 +17,9 @@ spec:
       path: {{ .path | quote }}
       helm:
         releaseName: {{ .name }}
+        parameters:
+          - name: secret.create
+            value: "false"
         valueFiles:
           - values.yaml
           - {{ printf "$values/platform/envs/%s.yaml" $env }}

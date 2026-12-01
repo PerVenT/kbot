@@ -28,6 +28,8 @@ ENV_FILE         ?= platform/envs/$(ENV).yaml
 DOMAIN           ?= $(shell awk '/^[[:space:]]*baseDomain:/ {print $$2; exit}' $(ENV_FILE))
 SSO_NAMESPACE    ?= authelia
 ARGOCD_NAMESPACE ?= argocd
+GIT_REPO_URL     ?= $(shell git remote get-url origin 2>/dev/null | sed -E 's|^git@github\.com:|https://github.com/|')
+GIT_BRANCH       ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
 
 # Шар 3: Додаток (kbot)
 APP        := kbot
@@ -108,12 +110,13 @@ dev: ensure-cluster helm-deps ## Розгорнути платформу (cert-m
 	bash $(PLAT_SCRIPTS)/render-k8s-oidc.sh
 	helm upgrade --install whoami $(SMOKE_DIR) --create-namespace --namespace whoami -f $(ENV_FILE)
 
-dev-gitops: dev ## Платформа + Argo CD
+dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 	bash $(PLAT_SCRIPTS)/render-argocd-oidc.sh
 	helm upgrade --install argocd $(CHARTS_DIR)/argocd --create-namespace --namespace $(ARGOCD_NAMESPACE) --wait \
 		-f $(ENV_FILE) \
 		-f $(STATE_DIR)/argocd/oidc-values.yml \
 		--set-file 'argo-cd.configs.secret.extra.oidc\.argocd\.clientSecret=$(STATE_DIR)/authelia/argocd_client_secret'
+	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
 	helm upgrade --install gitops platform/gitops --namespace $(ARGOCD_NAMESPACE) \
 		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH)
 
