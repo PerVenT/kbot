@@ -3,15 +3,13 @@ FROM --platform=$BUILDPLATFORM quay.io/projectquay/golang:1.26 AS base
 
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod \
-  go mod download
+RUN go mod download
 
 COPY . .
 
 # Stage 2: Unit tests (used by `make test` via --target test — identical locally & in CI)
 FROM base AS test
-RUN --mount=type=cache,target=/go/pkg/mod \
-  --mount=type=cache,target=/root/.cache/go-build \
+RUN --mount=type=cache,target=/root/.cache/go-build \
   go test -v ./...
 
 # Stage 3: Builder (native Go cross-compile)
@@ -21,8 +19,7 @@ ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 ARG VERSION=v0.0.0
 
-RUN --mount=type=cache,target=/go/pkg/mod \
-  --mount=type=cache,target=/root/.cache/go-build \
+RUN --mount=type=cache,target=/root/.cache/go-build \
   mkdir -p /out /export && \
   EXT=""; [ "${TARGETOS}" = "windows" ] && EXT=".exe"; \
   CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
