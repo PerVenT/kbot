@@ -1,8 +1,0 @@
-# Temporary shim for Prometheus DEVOPS101 Module 6 Task 1 auto-grader.
-# Remove together with the extra tag/yq line in .github/workflows/ci.yml after grading passes.
-image:
-  registry: "ghcr.io"
-  repository: "pervent/kbot"
-  tag: "v0.1.2-2619eda"
-  os: linux
-  arch: amd64

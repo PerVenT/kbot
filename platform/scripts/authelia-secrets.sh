@@ -9,7 +9,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "$ROOT/infra/local/scripts/common.sh"
 
 DIR="$ROOT/state/authelia"
-AUTHELIA_NS="${AUTHELIA_NAMESPACE:-authelia}"
+AUTHELIA_NS="${SSO_NAMESPACE:-authelia}"
 DOMAIN="${DOMAIN:?DOMAIN is required (pass via Makefile or env)}"
 AUTHELIA_IMAGE="${AUTHELIA_IMAGE:-ghcr.io/authelia/authelia:4.39.24}"
 AUTHELIA_USERS="${AUTHELIA_USERS:-admin dev qa pm user}"

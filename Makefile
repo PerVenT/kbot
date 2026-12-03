@@ -1,67 +1,37 @@
 # kbot — Unified 3-layer DevOps & Kubernetes monorepo
+# Структура організована самодостатніми блоками (Шар 1 / Шар 2 / Шар 3),
+# щоб кожен шар можна було легко винести в окремий репозиторій.
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 # ==============================================================================
-# Шляхи та параметри
+# Спільні налаштування
 # ==============================================================================
-INFRA_SCRIPTS := ./infra/local/scripts
-PLAT_SCRIPTS  := ./platform/scripts
-CHARTS_DIR    := ./platform/charts
-SMOKE_DIR     := ./platform/smoke-test/whoami
-APP_DIR       := ./app
-STATE_DIR     := ./state
+STATE_DIR := ./state
+DIST_DIR  := $(STATE_DIR)/dist
+ENGINE    ?=
 
-# Шар 1: Кластер
+.PHONY: help
+help: ## Показати довідку по всіх шарах
+	@awk 'BEGIN {FS = ":.*##"; printf "\nВикористання: make \033[36m<target>\033[0m\n"} \
+		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } \
+		/^[a-zA-Z0-9_%-]+:.*?## / { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+
+# ==============================================================================
+# Шар 1: Кластер (самодостатній — infra/local)
+# ==============================================================================
+INFRA_SCRIPTS  := ./infra/local/scripts
 CLUSTER_NAME   ?= kbot
 NODES          ?= 3
 NODE_CPUS      ?= 2
 NODE_MEMORY_MB ?= 2048
 NAMESPACE      ?=
-ENGINE         ?=
 AUTO_INSTALL   ?= 1
 TOOLS          := minikube kind k3d
 
-# Шар 2: Платформа
-ENV              ?= local
-ENV_FILE         ?= platform/envs/$(ENV).yaml
-DOMAIN           ?= $(shell awk '/^[[:space:]]*baseDomain:/ {print $$2; exit}' $(ENV_FILE))
-SSO_NAMESPACE    ?= authelia
-ARGOCD_NAMESPACE ?= argocd
-GIT_REPO_URL     ?= $(shell git remote get-url origin 2>/dev/null | sed -E 's|^git@github\.com:|https://github.com/|')
-GIT_BRANCH       ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
+export CLUSTER_NAME NODES NODE_CPUS NODE_MEMORY_MB NAMESPACE ENGINE AUTO_INSTALL
 
-# Шар 3: Додаток (kbot)
-APP        := kbot
-REGISTRY   ?= ghcr.io/pervent
-PLATFORMS  ?= linux/amd64,linux/arm64
-GO_IMAGE   ?= quay.io/projectquay/golang:1.26
-VERSION       ?= $(shell git describe --tags --exact-match 2>/dev/null || echo "$$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)")
-CHART_VERSION := $(patsubst v%,%,$(VERSION))
-TARGETOS   ?= $(shell uname -s | tr '[:upper:]' '[:lower:]')
-TARGETARCH ?= $(shell uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
-IMAGE      := $(REGISTRY)/$(APP):$(VERSION)
-
-# Автовизначення контейнерного рушія (спільне з infra/local/scripts/common.sh)
-IMG_ENGINE ?= $(or $(ENGINE),$(shell bash -c '{ source $(INFRA_SCRIPTS)/common.sh; detect_engine; } >/dev/null 2>&1; printf "%s" "$$ENGINE"'))
-BUILD_CMD   = $(if $(filter docker,$(IMG_ENGINE)),docker buildx build,$(IMG_ENGINE) build)
-GO_RUN      = $(IMG_ENGINE) run --rm \
-	-v "$(CURDIR)/$(APP_DIR):/src" \
-	-v kbot-go-cache:/go/pkg/mod \
-	-v kbot-go-build:/root/.cache/go-build \
-	-w /src $(GO_IMAGE)
-
-AUTHELIA_NAMESPACE := $(SSO_NAMESPACE)
-export CLUSTER_NAME NODES NODE_CPUS NODE_MEMORY_MB NAMESPACE ENGINE AUTO_INSTALL DOMAIN AUTHELIA_NAMESPACE ARGOCD_NAMESPACE
-
-.PHONY: help $(TOOLS) ensure-cluster status cluster-clean \
-        helm-deps dev dev-gitops lint \
-        format test build linux arm macos windows image push helm-package clean
-
-help: ## Показати довідку по всіх шарах
-	@awk 'BEGIN {FS = ":.*##"; printf "\nВикористання: make \033[36m<target>\033[0m\n"} \
-		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } \
-		/^[a-zA-Z0-9_%-]+:.*?## / { printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+.PHONY: $(TOOLS) ensure-cluster status cluster-clean
 
 ##@ Шар 1: Кластер
 k3d: ## Підняти кластер k3d (1 server + 2 agents + Gateway API CRDs)
@@ -74,7 +44,7 @@ minikube: ## Підняти кластер minikube (3 ноди)
 	@$(INFRA_SCRIPTS)/minikube.sh up
 
 ensure-cluster: ## Перевірити кластер; якщо недоступний — підняти k3d
-	@if ! kubectl cluster-info >/dev/null 2>&1; then \
+	@if ! kubectl config current-context >/dev/null 2>&1 || ! kubectl cluster-info --request-timeout=3s >/dev/null 2>&1; then \
 		echo "Кластер не знайдено — піднімаю k3d..."; \
 		$(INFRA_SCRIPTS)/k3d.sh up; \
 	else \
@@ -92,6 +62,24 @@ delete-%: ## Видалити кластер (delete-k3d | delete-kind | delete-
 
 cluster-clean: ## Видалити всі локальні кластери
 	@for t in $(TOOLS); do $(INFRA_SCRIPTS)/$$t.sh down || true; done
+
+# ==============================================================================
+# Шар 2: Платформа (самодостатній — platform/)
+# ==============================================================================
+PLAT_SCRIPTS     := ./platform/scripts
+CHARTS_DIR       := ./platform/charts
+SMOKE_DIR        := ./platform/smoke-test/whoami
+ENV              ?= local
+ENV_FILE         ?= platform/envs/$(ENV).yaml
+DOMAIN           ?= $(shell awk '/^[[:space:]]*baseDomain:/ {print $$2; exit}' $(ENV_FILE))
+SSO_NAMESPACE    ?= authelia
+ARGOCD_NAMESPACE ?= argocd
+GIT_REPO_URL     ?= $(shell git remote get-url origin 2>/dev/null | sed -E 's|^git@github\.com:|https://github.com/|')
+GIT_BRANCH       ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
+
+export DOMAIN SSO_NAMESPACE ARGOCD_NAMESPACE
+
+.PHONY: helm-deps dev dev-gitops lint
 
 ##@ Шар 2: Платформа
 helm-deps: ## Завантажити залежності платформенних Helm-чартів
@@ -120,67 +108,90 @@ dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 	helm upgrade --install gitops platform/gitops --namespace $(ARGOCD_NAMESPACE) \
 		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH)
 
-lint: ## Перевірити всі Helm-чарти та bash-скрипти
+lint: lint-app helm-deps ## Перевірити всі Helm-чарти та bash-скрипти
 	helm lint $(SMOKE_DIR) -f $(ENV_FILE)
 	helm lint $(CHARTS_DIR)/cert-manager
 	helm lint $(CHARTS_DIR)/mesh-pki -f $(ENV_FILE)
 	helm lint $(CHARTS_DIR)/traefik -f $(ENV_FILE)
 	helm lint $(CHARTS_DIR)/authelia -f $(ENV_FILE) --skip-schema-validation
 	helm lint $(CHARTS_DIR)/argocd -f $(ENV_FILE)
-	helm lint platform/gitops --set repoURL=https://github.com/PerVenT/kbot.git --set env=dev
-	helm lint $(APP_DIR)/helm -f $(ENV_FILE)
+	helm lint platform/gitops --set repoURL=$(GIT_REPO_URL) --set env=$(ENV)
 	@for f in $(INFRA_SCRIPTS)/*.sh $(PLAT_SCRIPTS)/*.sh; do bash -n $$f && echo "ok  $$f"; done
 
-##@ Шар 3: Додаток (kbot)
-format: ## Форматувати Go-код у контейнері
-	$(GO_RUN) gofmt -s -w .
+# ==============================================================================
+# Шар 3: Додаток та CI/CD-контракт (самодостатній — app/)
+# ==============================================================================
+APP_DIR         := ./app
+APP             := kbot
+APP_VALUES      ?= $(APP_DIR)/helm/values.yaml
+REGISTRY        ?= ghcr.io/pervent
+PLATFORMS       ?= linux/amd64,linux/arm64
+BUILD_PLATFORMS ?= linux/amd64,linux/arm64,darwin/arm64,windows/amd64
+VERSION         ?= $(shell git describe --tags --exact-match 2>/dev/null || echo "$$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)")
+CHART_VERSION   := $(patsubst v%,%,$(VERSION))
+IMAGE           := $(REGISTRY)/$(APP):$(VERSION)
 
-test: ## Запустити Go-тести у контейнері
-	$(GO_RUN) go test -v ./...
+# Автовизначення контейнерного рушія (спільне з infra/local/scripts/common.sh; при винесенні app/ — фолбек на docker)
+IMG_ENGINE  ?= $(or $(ENGINE),$(shell bash -c 'if [ -f $(INFRA_SCRIPTS)/common.sh ]; then { source $(INFRA_SCRIPTS)/common.sh; detect_engine; } >/dev/null 2>&1; printf "%s" "$$ENGINE"; else printf "docker"; fi'))
+BUILD_CMD    = $(if $(filter docker,$(IMG_ENGINE)),docker buildx build,$(IMG_ENGINE) build)
+BUILD_FLAGS ?=
 
-build: ## Зібрати бінарник через Dockerfile (--target binary) у ./state
-	@mkdir -p $(STATE_DIR)
-	$(BUILD_CMD) --target binary \
-		--build-arg TARGETOS=$(TARGETOS) \
-		--build-arg TARGETARCH=$(TARGETARCH) \
-		--build-arg VERSION=$(VERSION) \
-		--build-arg BIN_NAME="$(APP)-$(VERSION)-$(TARGETOS)-$(TARGETARCH)$(BIN_EXT)" \
-		--output type=local,dest=$(STATE_DIR) $(APP_DIR)
+.PHONY: lint-app format test build image push helm-package helm-bump print-version clean
 
-linux: ## Збірка бінарника під linux/amd64
-	@$(MAKE) build TARGETOS=linux TARGETARCH=amd64
+##@ Шар 3: Додаток
+lint-app: ## Перевірити Helm-чарт додатку 
+	helm lint $(APP_DIR)/helm $(if $(wildcard $(ENV_FILE)),-f $(ENV_FILE))
 
-arm: ## Збірка бінарника під linux/arm64
-	@$(MAKE) build TARGETOS=linux TARGETARCH=arm64
+format: ## Форматувати Go-код локальним gofmt
+	gofmt -s -w $(APP_DIR)
 
-macos: ## Збірка бінарника під darwin/arm64
-	@$(MAKE) build TARGETOS=darwin TARGETARCH=arm64
+test: ## Запустити Go-тести у build-stage (однаково локально і в CI)
+	$(BUILD_CMD) --target test --progress=plain $(BUILD_FLAGS) $(APP_DIR)
 
-windows: ## Збірка бінарника під windows/amd64
-	@$(MAKE) build TARGETOS=windows TARGETARCH=amd64 BIN_EXT=.exe
+build: ## Зібрати multi-arch бінарники через Dockerfile (--target binary) у ./state/dist
+	@mkdir -p $(DIST_DIR)
+	@if [ "$(IMG_ENGINE)" = "docker" ]; then \
+		$(BUILD_CMD) --target binary --platform $(BUILD_PLATFORMS) \
+			--build-arg VERSION=$(VERSION) $(BUILD_FLAGS) \
+			--output type=local,dest=$(DIST_DIR) $(APP_DIR); \
+	else \
+		IFS=',' read -ra plats <<< "$(BUILD_PLATFORMS)"; \
+		for p in "$${plats[@]}"; do \
+			$(BUILD_CMD) --target binary --platform "$$p" \
+				--build-arg VERSION=$(VERSION) $(BUILD_FLAGS) \
+				--output type=local,dest=$(DIST_DIR) $(APP_DIR); \
+		done; \
+	fi
 
 image: ## Зібрати OCI multi-arch образ (linux/amd64,linux/arm64)
 	@if [ "$(IMG_ENGINE)" = "docker" ]; then \
-		$(BUILD_CMD) --platform $(PLATFORMS) --build-arg VERSION=$(VERSION) -t $(IMAGE) $(APP_DIR); \
+		$(BUILD_CMD) --platform $(PLATFORMS) --build-arg VERSION=$(VERSION) $(BUILD_FLAGS) -t $(IMAGE) $(APP_DIR); \
 	else \
 		$(IMG_ENGINE) manifest rm $(IMAGE) 2>/dev/null || true; \
 		$(IMG_ENGINE) manifest create $(IMAGE); \
-		$(BUILD_CMD) --platform $(PLATFORMS) --manifest $(IMAGE) --build-arg VERSION=$(VERSION) $(APP_DIR); \
+		$(BUILD_CMD) --platform $(PLATFORMS) --manifest $(IMAGE) --build-arg VERSION=$(VERSION) $(BUILD_FLAGS) $(APP_DIR); \
 	fi
 
-push: ## Запушити OCI multi-arch образ у REGISTRY
+push: ## Зібрати та запушити OCI multi-arch образ у REGISTRY
 	@if [ "$(IMG_ENGINE)" = "docker" ]; then \
-		$(BUILD_CMD) --platform $(PLATFORMS) --build-arg VERSION=$(VERSION) -t $(IMAGE) --push $(APP_DIR); \
+		$(BUILD_CMD) --platform $(PLATFORMS) --build-arg VERSION=$(VERSION) $(BUILD_FLAGS) -t $(IMAGE) --push $(APP_DIR); \
 	else \
+		$(MAKE) image; \
 		$(IMG_ENGINE) manifest push $(IMAGE) docker://$(IMAGE); \
 	fi
 
-helm-package: ## Запакувати Helm-чарт kbot у ./state (версія з git-тега)
-	@mkdir -p $(STATE_DIR)
-	helm package $(APP_DIR)/helm --version $(CHART_VERSION) --app-version $(VERSION) -d $(STATE_DIR)
+helm-package: ## Запакувати Helm-чарт додатка у ./state/dist (версія з git-тега)
+	@mkdir -p $(DIST_DIR)
+	helm package $(APP_DIR)/helm --version $(CHART_VERSION) --app-version $(VERSION) -d $(DIST_DIR)
 
-clean: ## Видалити зібрані бінарники, Helm-пакети та образ/manifest
-	rm -f $(STATE_DIR)/$(APP)-*
+helm-bump: ## Оновити image.tag у APP_VALUES до поточної VERSION
+	yq -i '.image.tag = "$(VERSION)"' $(APP_VALUES)
+
+print-version: ## Вивести поточну VERSION
+	@printf '%s\n' "$(VERSION)"
+
+clean: ## Видалити зібрані артефакти (./state/dist) та локальний образ/manifest
+	rm -rf $(DIST_DIR)
 	@if [ "$(IMG_ENGINE)" = "docker" ]; then \
 		docker rmi -f $(IMAGE) 2>/dev/null || true; \
 	else \

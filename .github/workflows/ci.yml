@@ -7,7 +7,6 @@ on:
       - develop
     paths-ignore:
       - 'app/helm/values.yaml'
-      - 'helm/values.yaml'
       - '**.md'
 
 permissions:
@@ -15,39 +14,34 @@ permissions:
   packages: write
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint Helm chart (kbot)
+        run: make lint-app
+
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: app/go.mod
-          cache-dependency-path: app/go.sum
+      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@v3
       - name: Run Go tests
-        working-directory: app
-        run: go test -v ./...
-      - uses: azure/setup-helm@v4
-      - name: Lint Helm chart
-        run: helm lint app/helm -f platform/envs/local.yaml
+        run: |
+          make test ENGINE=docker \
+            BUILD_FLAGS="--cache-from type=gha --cache-to type=gha,mode=max"
 
   build-and-update:
-    needs: test
+    needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Compute version tag
-        id: meta
-        run: |
-          BASE=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.1.0")
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "tag=${BASE}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "owner=${OWNER}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-qemu-action@v3
+      - uses: crazy-max/ghaction-github-runtime@v3
       - uses: docker/setup-buildx-action@v3
 
       - name: Login to GHCR
@@ -58,24 +52,18 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push multi-arch image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./app
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ghcr.io/${{ steps.meta.outputs.owner }}/kbot:${{ steps.meta.outputs.tag }}
-            ghcr.io/${{ steps.meta.outputs.owner }}/kbot:${{ steps.meta.outputs.tag }}-linux-amd64
-          build-args: VERSION=${{ steps.meta.outputs.tag }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Update image.tag in Helm values
         run: |
-          yq -i '.image.tag = "${{ steps.meta.outputs.tag }}"' app/helm/values.yaml
-          yq -i '.image.tag = "${{ steps.meta.outputs.tag }}"' helm/values.yaml
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          make push ENGINE=docker \
+            REGISTRY="ghcr.io/${OWNER}" \
+            BUILD_FLAGS="--cache-from type=gha --cache-to type=gha,mode=max"
+
+      - name: Update image.tag in app/helm/values.yaml
+        run: |
+          VERSION=$(make --no-print-directory print-version)
+          make helm-bump VERSION="${VERSION}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add app/helm/values.yaml helm/values.yaml
-          git diff --cached --quiet || git commit -m "chore(helm): bump kbot image tag to ${{ steps.meta.outputs.tag }} [skip ci]"
+          git add app/helm/values.yaml
+          git diff --cached --quiet || git commit -m "chore(helm): bump kbot image tag to ${VERSION} [skip ci]"
           git push origin HEAD:develop
