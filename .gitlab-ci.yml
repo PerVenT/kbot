@@ -84,5 +84,5 @@ push:
     - if: '$CI_PIPELINE_SOURCE == "web"'
   script:
     - >
-      make push REGISTRY="${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}" PLATFORMS="${PLATFORMS}"
+      make push REGISTRY="${CI_REGISTRY_IMAGE%/*}" PLATFORMS="${PLATFORMS}"
       BUILD_FLAGS="--cache-from type=registry,ref=${CACHE_TEST_REF} --cache-from type=registry,ref=${CACHE_IMG_REF} --cache-to type=registry,ref=${CACHE_IMG_REF},mode=max"
