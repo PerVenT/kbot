@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - develop
+    tags:
+      - 'v*'
     paths-ignore:
       - 'app/helm/values.yaml'
       - '**.md'
@@ -33,7 +35,7 @@ jobs:
           make test ENGINE=docker \
             BUILD_FLAGS="--cache-from type=gha --cache-to type=gha,mode=max"
 
-  build-and-update:
+  build-and-publish:
     needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
@@ -58,7 +60,8 @@ jobs:
             REGISTRY="ghcr.io/${OWNER}" \
             BUILD_FLAGS="--cache-from type=gha --cache-to type=gha,mode=max"
 
-      - name: Update image.tag in app/helm/values.yaml
+      - name: Bump dev image.tag in app/helm/values.yaml
+        if: github.ref == 'refs/heads/develop'
         run: |
           VERSION=$(make --no-print-directory print-version)
           make helm-bump VERSION="${VERSION}"
@@ -67,3 +70,20 @@ jobs:
           git add app/helm/values.yaml
           git diff --cached --quiet || git commit -m "chore(helm): bump kbot image tag to ${VERSION} [skip ci]"
           git push origin HEAD:develop
+
+      - name: Setup Helm for release chart
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: azure/setup-helm@v4
+
+      - name: Package Helm chart and publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(make --no-print-directory print-version)
+          make helm-package VERSION="${VERSION}"
+          if gh release view "${VERSION}" >/dev/null 2>&1; then
+            gh release upload "${VERSION}" state/dist/kbot-*.tgz --clobber
+          else
+            gh release create "${VERSION}" state/dist/kbot-*.tgz --title "${VERSION}" --generate-notes
+          fi

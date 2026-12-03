@@ -1,0 +1,35 @@
+global:
+  baseDomain: ""
+
+route:
+  subdomain: jenkins
+  gateway:
+    name: platform-gateway
+    namespace: traefik
+    sectionName: websecure
+
+jenkins:
+  fullnameOverride: jenkins
+
+  controller:
+    resources:
+      requests:
+        cpu: "250m"
+        memory: "512Mi"
+      limits:
+        cpu: "1000m"
+        memory: "1536Mi"
+    javaOpts: "-Xms256m -Xmx1024m"
+    jenkinsUrlProtocol: "https"
+
+  persistence:
+    enabled: false
+
+  agent:
+    resources:
+      requests:
+        cpu: "100m"
+        memory: "256Mi"
+      limits:
+        cpu: "1000m"
+        memory: "1024Mi"

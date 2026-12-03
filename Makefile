@@ -79,7 +79,7 @@ GIT_BRANCH       ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 
 
 export DOMAIN SSO_NAMESPACE ARGOCD_NAMESPACE
 
-.PHONY: helm-deps dev dev-gitops lint
+.PHONY: helm-deps dev dev-gitops dev-jenkins lint
 
 ##@ Шар 2: Платформа
 helm-deps: ## Завантажити залежності платформенних Helm-чартів
@@ -107,6 +107,12 @@ dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
 	helm upgrade --install gitops platform/gitops --namespace $(ARGOCD_NAMESPACE) \
 		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH)
+
+dev-jenkins: ensure-cluster ## Розгорнути Jenkins (M6.2) у k3d за Gateway API
+	helm dependency build $(CHARTS_DIR)/jenkins
+	helm upgrade --install jenkins $(CHARTS_DIR)/jenkins --create-namespace --namespace jenkins --wait -f $(ENV_FILE)
+	@printf "Jenkins URL: https://jenkins.%s\nAdmin password: " "$(DOMAIN)"
+	@kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d; echo
 
 lint: lint-app helm-deps ## Перевірити всі Helm-чарти та bash-скрипти
 	helm lint $(SMOKE_DIR) -f $(ENV_FILE)
