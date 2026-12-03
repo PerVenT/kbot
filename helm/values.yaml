@@ -3,6 +3,6 @@
 image:
   registry: "ghcr.io"
   repository: "pervent/kbot"
-  tag: ""
+  tag: "v0.1.2-2619eda"
   os: linux
   arch: amd64
