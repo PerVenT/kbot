@@ -3,6 +3,8 @@ variables:
   GIT_DEPTH: "0"
   ENGINE: "docker"
   DOCKER_TLS_CERTDIR: "/certs"
+  CACHE_TEST_REF: "${CI_REGISTRY_IMAGE}:buildcache-test"
+  CACHE_IMG_REF: "${CI_REGISTRY_IMAGE}:buildcache"
   PLATFORMS:
     value: "linux/amd64,linux/arm64"
     options:
@@ -49,19 +51,24 @@ lint:
         unset DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH
       fi
     - docker buildx create --name multiarch --driver docker-container --use --bootstrap
+    - echo "${CI_JOB_TOKEN}" | docker login -u "${CI_REGISTRY_USER}" --password-stdin "${CI_REGISTRY}"
 
 test:
   stage: test
   extends: .docker_in_docker
   script:
-    - make test
+    - >
+      make test
+      BUILD_FLAGS="--cache-from type=registry,ref=${CACHE_TEST_REF} --cache-to type=registry,ref=${CACHE_TEST_REF},mode=max"
 
 build:
   stage: build
   extends: .docker_in_docker
-  needs: [test]
+  needs: [lint, test]
   script:
-    - make build BUILD_PLATFORMS="${BUILD_PLATFORMS}"
+    - >
+      make build BUILD_PLATFORMS="${BUILD_PLATFORMS}"
+      BUILD_FLAGS="--cache-from type=registry,ref=${CACHE_TEST_REF} --cache-from type=registry,ref=${CACHE_IMG_REF}"
   artifacts:
     paths:
       - state/dist/kbot-*
@@ -70,11 +77,12 @@ build:
 push:
   stage: push
   extends: .docker_in_docker
-  needs: [lint, test]
+  needs: [lint, test, build]
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop"'
     - if: '$CI_COMMIT_TAG =~ /^v/'
     - if: '$CI_PIPELINE_SOURCE == "web"'
   script:
-    - echo "${CI_JOB_TOKEN}" | docker login -u "${CI_REGISTRY_USER}" --password-stdin "${CI_REGISTRY}"
-    - make push REGISTRY="${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}" PLATFORMS="${PLATFORMS}"
+    - >
+      make push REGISTRY="${CI_REGISTRY}/${CI_PROJECT_NAMESPACE}" PLATFORMS="${PLATFORMS}"
+      BUILD_FLAGS="--cache-from type=registry,ref=${CACHE_TEST_REF} --cache-from type=registry,ref=${CACHE_IMG_REF} --cache-to type=registry,ref=${CACHE_IMG_REF},mode=max"
