@@ -42,6 +42,12 @@ lint:
         sleep 1
       done
     - docker info >/dev/null
+    - |
+      if [ -n "${DOCKER_CERT_PATH:-}" ]; then
+        docker context create dind --docker "host=${DOCKER_HOST},ca=${DOCKER_CERT_PATH}/ca.pem,cert=${DOCKER_CERT_PATH}/cert.pem,key=${DOCKER_CERT_PATH}/key.pem"
+        docker context use dind
+        unset DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+      fi
     - docker buildx create --name multiarch --driver docker-container --use --bootstrap
 
 test:
