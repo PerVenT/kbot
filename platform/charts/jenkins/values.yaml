@@ -12,6 +12,8 @@ jenkins:
   fullnameOverride: jenkins
 
   controller:
+    additionalPlugins:
+      - docker-workflow
     resources:
       requests:
         cpu: "250m"
@@ -26,10 +28,4 @@ jenkins:
     enabled: false
 
   agent:
-    resources:
-      requests:
-        cpu: "100m"
-        memory: "256Mi"
-      limits:
-        cpu: "1000m"
-        memory: "1024Mi"
+    enabled: false

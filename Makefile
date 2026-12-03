@@ -79,10 +79,18 @@ GIT_BRANCH       ?= $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 
 
 export DOMAIN SSO_NAMESPACE ARGOCD_NAMESPACE
 
-.PHONY: helm-deps dev dev-gitops dev-jenkins lint
+.PHONY: helm-repos helm-deps dev dev-gitops dev-jenkins lint
 
 ##@ Шар 2: Платформа
-helm-deps: ## Завантажити залежності платформенних Helm-чартів
+helm-repos: ## Додати та оновити Helm-репозиторії платформи
+	helm repo add --force-update jetstack https://charts.jetstack.io
+	helm repo add --force-update traefik https://traefik.github.io/charts
+	helm repo add --force-update authelia https://charts.authelia.com
+	helm repo add --force-update argo https://argoproj.github.io/argo-helm
+	helm repo add --force-update jenkins https://charts.jenkins.io
+	helm repo update
+
+helm-deps: helm-repos ## Завантажити залежності платформенних Helm-чартів
 	@for c in cert-manager traefik authelia argocd; do \
 		helm dependency build $(CHARTS_DIR)/$$c; \
 	done
@@ -108,8 +116,8 @@ dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 	helm upgrade --install gitops platform/gitops --namespace $(ARGOCD_NAMESPACE) \
 		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH)
 
-dev-jenkins: ensure-cluster ## Розгорнути Jenkins (M6.2) у k3d за Gateway API
-	helm dependency build $(CHARTS_DIR)/jenkins
+dev-jenkins: ensure-cluster helm-repos ## Розгорнути Jenkins (M6.2) у k3d за Gateway API
+	helm dependency update $(CHARTS_DIR)/jenkins
 	helm upgrade --install jenkins $(CHARTS_DIR)/jenkins --create-namespace --namespace jenkins --wait -f $(ENV_FILE)
 	@printf "Jenkins URL: https://jenkins.%s\nAdmin password: " "$(DOMAIN)"
 	@kubectl -n jenkins get secret jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d; echo

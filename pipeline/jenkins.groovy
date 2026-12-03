@@ -10,7 +10,7 @@ pipeline {
     environment {
         REPO = 'https://github.com/PerVenT/kbot'
         BRANCH = 'develop'
-        REGISTRY = 'ghcr.io/pervent'
+        REGISTRY = 'docker.io'
     }
 
     stages {
@@ -49,10 +49,16 @@ pipeline {
 
         stage("push") {
             steps {
-                script {
-                    docker.withRegistry('https://ghcr.io', 'ghcr') {
-                        sh "make push REGISTRY=${REGISTRY} PLATFORMS=${params.OS}/${params.ARCH}"
-                    }
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub',
+                    usernameVariable: 'REG_USER',
+                    passwordVariable: 'REG_PASS'
+                )]) {
+                    sh '''
+                        set -euo pipefail
+                        echo "$REG_PASS" | podman login "${REGISTRY}" -u "$REG_USER" --password-stdin
+                        make push REGISTRY="${REGISTRY}/${REG_USER}" PLATFORMS="${OS}/${ARCH}"
+                    '''
                 }
             }
         }
