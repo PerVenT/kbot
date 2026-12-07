@@ -1,0 +1,21 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kbot
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  targetNamespace: kbot
+  install:
+    createNamespace: true
+  chart:
+    spec:
+      chart: ./app/helm
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: kbot
+        namespace: flux-system
+  values:
+    secret:
+      create: false
