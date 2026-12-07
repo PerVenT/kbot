@@ -7,6 +7,8 @@ spec:
   interval: 1m0s
   releaseName: kbot
   targetNamespace: kbot
+  dependsOn:
+    - name: mesh-pki
   install:
     createNamespace: true
     remediation:
@@ -25,11 +27,12 @@ spec:
   values:
     global:
       baseDomain: demo.pervent.dev
+      internalClusterIssuer: mesh
     secret:
       create: false
     oidc:
-      useMeshCA: false
+      useMeshCA: true
     valkey:
       enabled: true
       tls:
-        enabled: false
+        enabled: true

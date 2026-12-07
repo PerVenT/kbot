@@ -1,0 +1,32 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mesh-pki
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: mesh-pki
+  targetNamespace: cert-manager
+  dependsOn:
+    - name: cert-manager
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/charts/mesh-pki
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: kbot
+        namespace: flux-system
+  values:
+    global:
+      internalClusterIssuer: mesh
+    meshCA:
+      enabled: true
+    bundle:
+      enabled: false
