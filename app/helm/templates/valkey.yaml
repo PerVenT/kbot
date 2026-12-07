@@ -2,6 +2,8 @@
 {{- $fullName := include "kbot.fullname" . }}
 {{- $valkeyName := printf "%s-valkey" $fullName }}
 {{- $issuer := .Values.global.internalClusterIssuer | default "mesh" }}
+{{- $tlsEnabled := .Values.valkey.tls.enabled }}
+{{- if $tlsEnabled }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -18,6 +20,7 @@ spec:
     - {{ printf "%s.%s.svc" $valkeyName .Release.Namespace | quote }}
     - {{ printf "%s.%s.svc.cluster.local" $valkeyName .Release.Namespace | quote }}
 ---
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -42,6 +45,7 @@ spec:
         - name: valkey
           image: "{{ .Values.valkey.image.repository }}:{{ .Values.valkey.image.tag }}"
           imagePullPolicy: IfNotPresent
+          {{- if $tlsEnabled }}
           args:
             - valkey-server
             - --port
@@ -56,18 +60,23 @@ spec:
             - /tls/ca.crt
             - --tls-auth-clients
             - "no"
+          {{- end }}
           ports:
             - name: tls-valkey
               containerPort: 6379
               protocol: TCP
+          {{- if $tlsEnabled }}
           volumeMounts:
             - name: tls
               mountPath: /tls
               readOnly: true
+          {{- end }}
+      {{- if $tlsEnabled }}
       volumes:
         - name: tls
           secret:
             secretName: {{ $valkeyName }}-tls
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

@@ -27,6 +27,8 @@ oidc:
   useMeshCA: true
 valkey:
   enabled: true
+  tls:
+    enabled: true
   image:
     repository: valkey/valkey
     tag: "8-alpine"

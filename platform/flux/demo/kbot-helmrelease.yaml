@@ -30,4 +30,6 @@ spec:
     oidc:
       useMeshCA: false
     valkey:
-      enabled: false
+      enabled: true
+      tls:
+        enabled: false
