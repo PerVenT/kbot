@@ -5,9 +5,15 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m0s
+  releaseName: kbot
   targetNamespace: kbot
   install:
     createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
   chart:
     spec:
       chart: ./app/helm
@@ -17,5 +23,11 @@ spec:
         name: kbot
         namespace: flux-system
   values:
+    global:
+      baseDomain: demo.pervent.dev
     secret:
       create: false
+    oidc:
+      useMeshCA: false
+    valkey:
+      enabled: false
