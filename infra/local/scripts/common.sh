@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Спільні налаштування та функції для minikube.sh / kind.sh / k3s.sh / demo.sh
+# Спільні налаштування та функції для minikube.sh / kind.sh / k3d.sh
 # Підключається через: source "$(dirname "$0")/common.sh"
 
 set -euo pipefail

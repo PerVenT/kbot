@@ -36,7 +36,9 @@ traefik:
         namespacePolicy:
           from: All
         certificateRefs:
-          - name: traefik-wildcard-tls
+          - group: ""
+            kind: Secret
+            name: traefik-wildcard-tls
           
   providers:
     kubernetesCRD:

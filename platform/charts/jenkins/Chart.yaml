@@ -1,0 +1,9 @@
+apiVersion: v2
+name: platform-jenkins
+description: Wrapper chart for Jenkins on k3d with Gateway API HTTPRoute
+version: 0.1.0
+type: application
+dependencies:
+  - name: jenkins
+    version: "^5.8.0"
+    repository: https://charts.jenkins.io

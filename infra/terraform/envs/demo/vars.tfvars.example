@@ -1,0 +1,14 @@
+# Copy to vars.tfvars (gitignored).
+# Pass secrets via environment variables, never in tfvars:
+#   export HCLOUD_TOKEN="..."
+#   export GITHUB_TOKEN="..."
+#   export TF_VAR_ssh_public_key="$(ssh-add -L | head -n1)"
+github_owner       = "PerVenT"
+github_repository  = "kbot"
+create_github_repo = false
+cluster_name       = "kbot-demo"
+location           = "fsn1"
+server_type        = "cx22"
+agent_count        = 0
+git_ref            = "refs/heads/develop"
+git_path           = "platform/flux/dev"
