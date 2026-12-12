@@ -1,0 +1,14 @@
+repoURL: ""
+targetRevision: develop
+env: local
+gitopsNamespace: argocd
+# Helm-параметри для кожного Application (значення infra: global.baseDomain, image.repository, oidc.clientId).
+# Передає make dev-gitops з infra/terraform/envs/<env>/variables.tf
+helmParameters: {}
+
+apps:
+  - name: kbot
+    namespace: kbot
+    path: app/helm
+    targetRevision: develop
+    wave: "0"

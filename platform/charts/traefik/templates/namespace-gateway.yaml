@@ -1,0 +1,7 @@
+{{- if .Values.gatewayNamespace.create }}
+# Контракт platform-gateway: Gateway і його TLS-секрет живуть у нейтральному namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.gatewayNamespace.name }}
+{{- end }}

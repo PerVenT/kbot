@@ -1,0 +1,18 @@
+# LB-пули Cilium — окремою Flux Kustomization: CIDR підставляються з infra (ConfigMap cluster-vars, створює TF)
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-network
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./platform/gitops/flux/local/network
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kube-pki
+description: ClusterIssuer kube-ca over an externally provided intermediate CA Secret, plus trust-manager Bundle of the root
+type: application
+version: 0.2.0

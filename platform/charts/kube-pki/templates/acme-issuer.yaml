@@ -1,0 +1,21 @@
+{{- if .Values.acme.email }}
+{{- $issuer := required "global.clusterIssuer is required when acme.email is set" .Values.global.clusterIssuer }}
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ $issuer | quote }}
+spec:
+  acme:
+    server: {{ .Values.acme.server | quote }}
+    email: {{ .Values.acme.email | quote }}
+    privateKeySecretRef:
+      name: {{ printf "%s-account-key" $issuer | quote }}
+    solvers:
+      - http01:
+          gatewayHTTPRoute:
+            parentRefs:
+              - name: {{ required "route.gateway.name is required when acme.email is set" .Values.route.gateway.name | quote }}
+                namespace: {{ required "route.gateway.namespace is required when acme.email is set" .Values.route.gateway.namespace | quote }}
+                kind: Gateway
+                sectionName: http
+{{- end }}

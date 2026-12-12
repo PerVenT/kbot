@@ -7,7 +7,7 @@ DIR="state/argocd"
 mkdir -p "$DIR"
 
 TRAEFIK_IP="$(kubectl get svc traefik -n traefik -o jsonpath='{.spec.clusterIP}')"
-CA_PEM="$(kubectl get secret mesh-ca-public -n traefik -o jsonpath='{.data.tls\.ca}' | base64 -d)"
+CA_PEM="$(kubectl get secret kube-ca-public -n traefik -o jsonpath='{.data.tls\.ca}' | base64 -d)"
 
 {
   cat <<EOF

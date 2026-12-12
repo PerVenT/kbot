@@ -1,8 +1,21 @@
 global:
   baseDomain: ""
   clusterIssuer: ""
-  ssoNamespace: authelia
-  caSecret: mesh-ca-public
+  ssoNamespace: platform-sso
+  caSecret: kube-ca-public
+
+# Контракт platform-gateway: Gateway platform-gateway у namespace platform-gateway, listeners http/https
+gatewayNamespace:
+  create: true
+  name: platform-gateway
+
+gateway:
+  name: platform-gateway
+  className: traefik
+  # порти entrypoints Traefik (8000 → HTTP, 8443 → HTTPS)
+  httpPort: 8000
+  httpsPort: 8443
+  tlsSecret: platform-gateway-tls
 
 forwardAuth:
   enabled: true
@@ -21,25 +34,14 @@ traefik:
             scheme: https
             permanent: true
 
+  # Gateway platform-gateway рендерить wrapper (templates/gateway.yaml) — щоб імена listeners
+  # були за контрактом (http/https), а не дефолтні імена listeners сабчарту
   gateway:
+    enabled: false
+  gatewayClass:
     enabled: true
-    name: platform-gateway
-    listeners:
-      web:
-        port: 8000
-        protocol: HTTP
-        namespacePolicy:
-          from: All
-      websecure:
-        port: 8443
-        protocol: HTTPS
-        namespacePolicy:
-          from: All
-        certificateRefs:
-          - group: ""
-            kind: Secret
-            name: traefik-wildcard-tls
-          
+    name: traefik
+
   providers:
     kubernetesCRD:
       enabled: true
@@ -56,6 +58,6 @@ traefik:
         version: v1.6.0
 
   volumes:
-    - name: mesh-ca-public
+    - name: kube-ca-public
       mountPath: /etc/ssl/mesh
       type: secret

@@ -1,0 +1,22 @@
+{{- if .Values.bundle.enabled }}
+{{- $caSecret := required "global.caSecret is required" .Values.global.caSecret }}
+# Розносить ROOT (ca.crt із Secret kube-ca) по namespace — клієнти довіряють root, сервери віддають leaf+intermediate
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: {{ $caSecret }}
+spec:
+  sources:
+    - secret:
+        name: {{ .Values.caSecretName }}
+        key: ca.crt
+  target:
+    secret:
+      key: tls.ca
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            {{- toYaml .Values.bundle.targetNamespaces | nindent 12 }}
+{{- end }}

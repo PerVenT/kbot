@@ -1,5 +1,8 @@
 {{- $domain := required "global.baseDomain is required" .Values.global.baseDomain }}
-{{- if .Values.route.sso.enabled }}
+{{- $sso := .Values.route.sso }}
+{{- $provider := $sso.provider | default "traefik" }}
+{{- if not (has $provider (list "traefik" "envoy")) }}{{ fail "route.sso.provider must be traefik or envoy" }}{{ end }}
+{{- if and $sso.enabled (eq $provider "traefik") }}
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -8,8 +11,8 @@ metadata:
 spec:
   chain:
     middlewares:
-      - name: {{ .Values.route.sso.middlewareName }}
-        namespace: {{ .Values.route.sso.middlewareNamespace }}
+      - name: {{ $sso.middlewareName }}
+        namespace: {{ $sso.middlewareNamespace }}
 ---
 {{- end }}
 apiVersion: gateway.networking.k8s.io/v1
@@ -29,7 +32,7 @@ spec:
         - path:
             type: PathPrefix
             value: /
-      {{- if .Values.route.sso.enabled }}
+      {{- if and $sso.enabled (eq $provider "traefik") }}
       filters:
         - type: ExtensionRef
           extensionRef:
@@ -40,3 +43,56 @@ spec:
       backendRefs:
         - name: {{ .Release.Name }}
           port: 80
+{{- if and $sso.enabled (eq $provider "envoy") }}
+{{- $ssoNs := required "global.ssoNamespace is required" .Values.global.ssoNamespace }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Release.Name }}-sso
+  namespace: {{ .Release.Namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Release.Name }}
+  extAuth:
+    # Запит → Authelia: без Cookie / X-Forwarded-Proto сесія не видна і логін зациклюється
+    headersToExtAuth:
+      - Cookie
+      - Accept
+      - Authorization
+      - Proxy-Authorization
+      - X-Forwarded-Proto
+      - X-Forwarded-Host
+      - X-Forwarded-Uri
+      - X-Forwarded-Method
+    http:
+      backendRefs:
+        - name: {{ $sso.service }}
+          namespace: {{ $ssoNs }}
+          port: {{ $sso.port }}
+      path: /api/authz/ext-authz/
+      # заголовки з відповіді Authelia → застосунку
+      headersToBackend:
+        - Remote-User
+        - Remote-Groups
+        - Remote-Name
+        - Remote-Email
+---
+# Дозвіл SecurityPolicy з namespace застосунку звертатися до сервісу в namespace SSO
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: {{ printf "%s-%s-sso" .Release.Namespace .Release.Name }}
+  namespace: {{ $ssoNs }}
+spec:
+  from:
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: {{ .Release.Namespace }}
+  to:
+    - group: ""
+      kind: Service
+      name: {{ $sso.service }}
+{{- end }}

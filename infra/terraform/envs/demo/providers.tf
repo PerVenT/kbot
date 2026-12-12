@@ -3,7 +3,7 @@ provider "hcloud" {
 }
 
 provider "github" {
-  owner = var.github_owner
+  owner = local.gh[0]
   token = var.github_token
 }
 

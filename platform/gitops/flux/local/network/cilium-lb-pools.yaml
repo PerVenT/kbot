@@ -1,0 +1,26 @@
+# LB-IPAM Cilium: пули з infra network.* (ConfigMap cluster-vars → postBuild Kustomization platform-network). Живуть лише всередині Docker-bridge — до LAN не оголошуються;
+# ззовні local доступний через порти хоста 80/443.
+# lb-app — для сервісів з міткою platform.home.lab/lb-pool=app, lb-svc — для решти.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lb-svc
+spec:
+  blocks:
+    - cidr: ${lb_pool_svc}
+  serviceSelector:
+    matchExpressions:
+      - key: platform.home.lab/lb-pool
+        operator: NotIn
+        values: ["app"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: lb-app
+spec:
+  blocks:
+    - cidr: ${lb_pool_app}
+  serviceSelector:
+    matchLabels:
+      platform.home.lab/lb-pool: app

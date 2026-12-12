@@ -1,0 +1,22 @@
+# Обʼєкти cert-manager — окремою Flux Kustomization: їхні CRD зʼявляються лише після HelmRelease
+# cert-manager, а kustomize-controller робить dry-run усього набору до застосування → у кореневому
+# наборі вони заблокували б і саму установку cert-manager. Ця Kustomization повторює спроби, доки CRD немає.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-certs
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./platform/gitops/flux/local/certs
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # ${base_domain} у сертифікаті — з infra (ConfigMap cluster-vars, створює TF)
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

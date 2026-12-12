@@ -1,0 +1,12 @@
+# local env: платформа через Flux. kbot тут НЕ деплоїться (make local-app), Argo CD — відкладено.
+# Джерело — GitRepository flux-system, який створює FluxInstance (гілку задає TF: git_branch).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - env-values.yaml
+  - platform-pki.yaml
+  - platform-gateway.yaml
+  - platform-sso.yaml
+  - smoke-test.yaml
+  - platform-network.yaml
+  - platform-certs.yaml

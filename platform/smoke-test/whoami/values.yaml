@@ -11,9 +11,15 @@ route:
   subdomain: app
   gateway:
     name: platform-gateway
-    namespace: traefik
-    sectionName: websecure
+    namespace: platform-gateway
+    sectionName: https
   sso:
     enabled: true
+    # Реалізацію задає інструмент, що ставить чарт: make (traefik) або Flux overlay (envoy)
+    provider: traefik
+    # traefik: Middleware platform-sso з чарту traefik
     middlewareName: platform-sso
     middlewareNamespace: traefik
+    # envoy: extAuth на нейтральний сервіс platform-sso
+    service: platform-sso
+    port: 9091

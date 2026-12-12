@@ -1,7 +1,7 @@
 {{- if .Values.valkey.enabled }}
 {{- $fullName := include "kbot.fullname" . }}
 {{- $valkeyName := printf "%s-valkey" $fullName }}
-{{- $issuer := .Values.global.internalClusterIssuer | default "mesh" }}
+{{- $issuer := .Values.global.internalClusterIssuer | default "kube-ca" }}
 {{- $tlsEnabled := .Values.valkey.tls.enabled }}
 {{- if $tlsEnabled }}
 apiVersion: cert-manager.io/v1
@@ -12,12 +12,15 @@ metadata:
     {{- include "kbot.labels" . | nindent 4 }}
 spec:
   secretName: {{ $valkeyName }}-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
   issuerRef:
     name: {{ $issuer | quote }}
     kind: ClusterIssuer
+  # Лише FQDN: name constraints kube-ca дозволяють тільки cluster.local (і домен env)
   dnsNames:
-    - {{ $valkeyName | quote }}
-    - {{ printf "%s.%s.svc" $valkeyName .Release.Namespace | quote }}
     - {{ printf "%s.%s.svc.cluster.local" $valkeyName .Release.Namespace | quote }}
 ---
 {{- end }}

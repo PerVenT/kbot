@@ -1,0 +1,38 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sso
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: authelia
+  targetNamespace: platform-sso
+  dependsOn:
+    - name: pki
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/charts/authelia
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: demo.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: oidc_client_id
+      targetPath: "extraOidcClients[0].client_id"

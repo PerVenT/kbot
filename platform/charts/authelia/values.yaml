@@ -1,10 +1,12 @@
 global:
   baseDomain: ""
-  internalClusterIssuer: ""
-
+route:
+  gateway:
+    name: platform-gateway
+    namespace: platform-gateway
+    sectionName: https
 extraBypassSubdomains: []
 extraOidcClients: []
-
 authelia:
   pod:
     kind: Deployment
@@ -14,60 +16,45 @@ authelia:
         httpGet:
           path: /api/health
           port: http
-          scheme: HTTPS
-
+          scheme: HTTP
   service:
     type: ClusterIP
     port: 9091
-
   secret:
     existingSecret: authelia-secrets
     additionalSecrets:
-      authelia-internal-tls:
-        path: tls
       authelia-users:
         path: users
-      authelia-server-tls:
-        path: extra-config
       authelia-oidc:
         path: oidc
       authelia-domain-config:
         path: domain-config
-
   configMap:
     theme: auto
     extraConfigs:
-      - /secrets/extra-config/server-tls.yml
       - /secrets/domain-config/domain.yml
-
     ntp:
       disable_failure: true
-
     authentication_backend:
       file:
         enabled: true
         path: /secrets/users/users_database.yml
-
     storage:
       local:
         enabled: true
         path: /config/db.sqlite3
-
     notifier:
       filesystem:
         enabled: true
         filename: /config/notification.txt
-
     session:
       name: authelia_session
       same_site: lax
       inactivity: 1h
       expiration: 8h
       remember_me: 1M
-
     access_control:
       default_policy: deny
-
     identity_providers:
       oidc:
         enabled: true
@@ -84,6 +71,6 @@ authelia:
               - groups
               - email
               - name
-
   ingress:
     enabled: false
+  nameOverride: platform-sso

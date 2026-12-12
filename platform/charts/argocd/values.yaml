@@ -1,6 +1,11 @@
 global:
   baseDomain: ""
-  internalClusterIssuer: ""
+
+route:
+  gateway:
+    name: platform-gateway
+    namespace: platform-gateway
+    sectionName: https
 
 argo-cd:
   fullnameOverride: argocd
@@ -15,6 +20,8 @@ argo-cd:
     replicas: 0
 
   configs:
+    params:
+      server.insecure: true
     cm:
       admin.enabled: false
     rbac:

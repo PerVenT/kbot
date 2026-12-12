@@ -13,4 +13,4 @@ trust-manager:
   secretTargets:
     enabled: true
     authorizedSecrets:
-      - mesh-ca-public
+      - kube-ca-public

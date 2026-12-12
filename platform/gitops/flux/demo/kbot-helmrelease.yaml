@@ -1,0 +1,52 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kbot
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  releaseName: kbot
+  targetNamespace: kbot
+  dependsOn:
+    - name: pki
+    - name: sso
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./app/helm
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: demo.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: kbot_image_repository
+      targetPath: image.repository
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: oidc_client_id
+      targetPath: oidc.clientId
+  values:
+    secret:
+      create: false
+    oidc:
+      useMeshCA: false
+    valkey:
+      enabled: true
+      tls:
+        enabled: true
