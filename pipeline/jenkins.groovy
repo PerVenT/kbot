@@ -5,10 +5,11 @@ pipeline {
         choice(name: 'OS', choices: ['linux', 'darwin', 'windows'], description: 'Pick OS')
         choice(name: 'ARCH', choices: ['amd64', 'arm64'], description: 'Pick ARCH')
         booleanParam(name: 'SKIP_TESTS', defaultValue: false, description: 'Skip tests')
+        string(name: 'REPO_URL', defaultValue: '', description: 'Порожньо = репо, з якого завантажено Jenkinsfile')
     }
 
     environment {
-        REPO = 'https://github.com/PerVenT/kbot'
+        REPO = "${params.REPO_URL ?: scm.userRemoteConfigs[0].url}"
         BRANCH = 'develop'
         REGISTRY = 'docker.io'
     }

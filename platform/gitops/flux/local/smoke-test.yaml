@@ -1,0 +1,36 @@
+# whoami на app.<baseDomain>, захищений platform-sso через Envoy SecurityPolicy
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: whoami
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: whoami
+  targetNamespace: whoami
+  dependsOn:
+    - name: sso
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/smoke-test/whoami
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: local.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain
+  values:
+    route:
+      sso:
+        provider: envoy

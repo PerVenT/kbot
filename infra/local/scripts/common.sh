@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Спільні налаштування та функції для minikube.sh / kind.sh / k3d.sh
+# Спільні налаштування та функції для kind.sh / k3d.sh
 # Підключається через: source "$(dirname "$0")/common.sh"
 
 set -euo pipefail
@@ -14,7 +14,7 @@ NAMESPACE="${NAMESPACE:-}"          # порожньо = не задано: пр
 DEFAULT_NAMESPACE="dev"             # default namespace для щойно створеного кластера
 ENGINE="${ENGINE:-}"                # docker | podman; порожньо = автовизначення (див. detect_engine)
 
-BIN_DIR="${BIN_DIR:-$ROOT_DIR/bin}"
+BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
 export PATH="$BIN_DIR:$PATH"
 
 # ---------- Логування ----------
@@ -105,8 +105,6 @@ ensure_tool() {
       install_tool kubectl "https://dl.k8s.io/release/${v}/bin/${OS}/${ARCH}/kubectl" ;;
     kind)
       install_tool kind "https://kind.sigs.k8s.io/dl/latest/kind-${OS}-${ARCH}" ;;
-    minikube)
-      install_tool minikube "https://storage.googleapis.com/minikube/releases/latest/minikube-${OS}-${ARCH}" ;;
     k3d)
       local v; v="$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/k3d-io/k3d/releases/latest | sed 's#.*/tag/##')"
       install_tool k3d "https://github.com/k3d-io/k3d/releases/download/${v}/k3d-${OS}-${ARCH}" ;;
@@ -136,7 +134,7 @@ preflight() {
   (( host_cpus >= need_cpus )) || die "Хост має лише $host_cpus CPU, а на ноду потрібно $NODE_CPUS"
   (( host_mem_mb >= need_mem )) || warn "Сумарна RAM нод (${need_mem} MB) більша за доступну рушію (${host_mem_mb} MB) — можливий OOM. Збільште пам'ять Docker Desktop / podman machine."
   if [[ "$ENGINE" == podman ]]; then
-    warn "Podman-провайдер у kind/k3d/minikube позначений як experimental — див. README, розділ «Podman»."
+    warn "Podman-провайдер у kind/k3d позначений як experimental — див. README, розділ «Podman»."
   fi
 }
 

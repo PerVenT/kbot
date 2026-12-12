@@ -1,0 +1,28 @@
+# Secret cert-manager/kube-ca (tls.crt = intermediate, tls.key, ca.crt = root) кладеться ЗЗОВНІ:
+# новий шлях — TF (envs/local), старий — make dev (pki.sh secret-yaml). Root у кластер не потрапляє.
+global:
+  internalClusterIssuer: kube-ca
+  caSecret: kube-ca-public
+  # ACME ClusterIssuer (рендериться лише коли задано acme.email)
+  clusterIssuer: ""
+
+caSecretName: kube-ca
+
+bundle:
+  enabled: true
+  targetNamespaces:
+    - platform-gateway
+    - platform-sso
+    - kbot
+    - traefik
+    - argocd
+
+# ACME (Let's Encrypt) ClusterIssuer з іменем global.clusterIssuer; HTTP-01 через Gateway route.gateway (listener http)
+acme:
+  email: ""
+  server: https://acme-v02.api.letsencrypt.org/directory
+
+route:
+  gateway:
+    name: ""
+    namespace: ""

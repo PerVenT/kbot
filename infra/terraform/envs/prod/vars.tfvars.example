@@ -1,7 +1,2 @@
-project_id   = "your-gcp-project-id"
-location     = "us-central1-c"
-cluster_name = "kbot-dev"
-pool_name    = "main"
-machine_type = "e2-medium"
-node_count   = 2
-disk_size_gb = 30
+# Значення середовища — у variables.tf (SSoT). Тут — лише значення облікового запису.
+project_id = "your-gcp-project-id"

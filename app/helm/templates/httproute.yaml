@@ -1,6 +1,14 @@
 {{- if .Values.httpRoute.enabled -}}
 {{- $fullName := include "kbot.fullname" . -}}
 {{- $svcPort := .Values.service.port -}}
+{{- /* Порожні parentRefs/hostnames/rules → контракт platform-gateway з env-файлу */ -}}
+{{- $gw := (.Values.route | default dict).gateway | default dict -}}
+{{- $parentRefs := .Values.httpRoute.parentRefs -}}
+{{- if not $parentRefs -}}
+{{- $parentRefs = list (dict "name" (required "httpRoute.parentRefs or route.gateway.name (env-файл) is required" $gw.name) "namespace" $gw.namespace "sectionName" $gw.sectionName) -}}
+{{- end -}}
+{{- $hostnames := .Values.httpRoute.hostnames | default (list (printf "kbot.%s" (required "global.baseDomain is required for default hostname" .Values.global.baseDomain))) -}}
+{{- $rules := .Values.httpRoute.rules | default (list (dict "matches" (list (dict "path" (dict "type" "PathPrefix" "value" "/"))))) -}}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -13,15 +21,11 @@ metadata:
   {{- end }}
 spec:
   parentRefs:
-    {{- with .Values.httpRoute.parentRefs }}
-      {{- toYaml . | nindent 4 }}
-    {{- end }}
-  {{- with .Values.httpRoute.hostnames }}
+    {{- toYaml $parentRefs | nindent 4 }}
   hostnames:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- toYaml $hostnames | nindent 4 }}
   rules:
-    {{- range .Values.httpRoute.rules }}
+    {{- range $rules }}
     {{- with .matches }}
     - matches:
       {{- toYaml . | nindent 8 }}

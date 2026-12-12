@@ -1,16 +1,19 @@
+# local env (WSL, kind/k3d) — спільний для нового (TF + Flux) і старого (make) шляхів
 global:
-  baseDomain: dev.home.lab
-  clusterIssuer: mesh
-  internalClusterIssuer: mesh
-  ssoNamespace: authelia
-  argocdNamespace: argocd
-  caSecret: mesh-ca-public
-
-meshCA:
-  enabled: true
+  clusterIssuer: kube-ca
+  internalClusterIssuer: kube-ca
+  ssoNamespace: platform-sso
+  gitopsNamespace: argocd
+  caSecret: kube-ca-public
 
 bundle:
   enabled: true
+
+route:
+  gateway:
+    name: platform-gateway
+    namespace: platform-gateway
+    sectionName: https
 
 extraOidcClients:
   - client_id: kbot

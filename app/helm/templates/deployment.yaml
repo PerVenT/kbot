@@ -38,7 +38,7 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          image: "{{ .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{ if .Values.image.arch }}-{{ .Values.image.arch }}{{ end }}"
+          image: "{{ required "image.repository is required (infra registry.kbot_image_repository)" .Values.image.repository }}/{{ .Chart.Name }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{ if .Values.image.arch }}-{{ .Values.image.arch }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
             - name: {{ .Values.secret.env }}
@@ -60,15 +60,17 @@ spec:
             - name: OIDC_ISSUER_URL
               value: {{ .Values.oidc.issuerUrl | default (printf "https://auth.%s" (required "global.baseDomain or oidc.issuerUrl is required" .Values.global.baseDomain)) | quote }}
             - name: OIDC_CLIENT_ID
-              value: {{ .Values.oidc.clientId | quote }}
+              value: {{ required "oidc.clientId is required (infra oidc.client_id)" .Values.oidc.clientId | quote }}
             {{- if .Values.oidc.useMeshCA }}
             - name: OIDC_CA_FILE
               value: /tls/valkey/ca.crt
             {{- end }}
             - name: REDIS_ADDR
-              value: {{ printf "rediss://%s-valkey:6379" (include "kbot.fullname" .) | quote }}
+              value: {{ printf "%s://%s-valkey.%s.svc.cluster.local:6379" (ternary "rediss" "redis" .Values.valkey.tls.enabled) (include "kbot.fullname" .) .Release.Namespace | quote }}
+            {{- if .Values.valkey.tls.enabled }}
             - name: REDIS_TLS_CA_FILE
               value: /tls/valkey/ca.crt
+            {{- end }}
             - name: K8S_CA_FILE
               value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
           ports:
@@ -87,23 +89,31 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- if or .Values.valkey.tls.enabled .Values.oidc.useMeshCA .Values.volumeMounts }}
           volumeMounts:
+            {{- if or .Values.valkey.tls.enabled .Values.oidc.useMeshCA }}
             - name: valkey-ca
               mountPath: /tls/valkey
               readOnly: true
+            {{- end }}
             {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+          {{- end }}
+      {{- if or .Values.valkey.tls.enabled .Values.oidc.useMeshCA .Values.volumes }}
       volumes:
+        {{- if or .Values.valkey.tls.enabled .Values.oidc.useMeshCA }}
         - name: valkey-ca
           secret:
             secretName: {{ printf "%s-valkey-tls" (include "kbot.fullname" .) }}
             items:
               - key: ca.crt
                 path: ca.crt
+        {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
