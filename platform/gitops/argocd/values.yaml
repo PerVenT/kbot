@@ -1,5 +1,5 @@
 repoURL: ""
-targetRevision: develop
+targetRevision: dev
 env: local
 gitopsNamespace: argocd
 # Helm-параметри для кожного Application (значення infra: global.baseDomain, image.repository, oidc.clientId).
@@ -10,5 +10,5 @@ apps:
   - name: kbot
     namespace: kbot
     path: app/helm
-    targetRevision: develop
+    targetRevision: dev
     wave: "0"
