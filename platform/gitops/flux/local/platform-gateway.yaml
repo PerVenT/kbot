@@ -23,11 +23,19 @@ spec:
         type: ClusterIP
       envoyDaemonSet:
         pod:
-          hostNetwork: true
           tolerations:
             - key: node-role.kubernetes.io/control-plane
               operator: Exists
               effect: NoSchedule
+        patch:
+          # pod-spec EnvoyProxy (EG v1.10) не має hostNetwork — задаємо патчем; dnsPolicy, щоб резолвити імена кластера
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  hostNetwork: true
+                  dnsPolicy: ClusterFirstWithHostNet
         container:
           securityContext:
             allowPrivilegeEscalation: true

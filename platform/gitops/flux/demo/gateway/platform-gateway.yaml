@@ -17,8 +17,15 @@ spec:
       envoyService:
         type: ClusterIP
       envoyDeployment:
-        pod:
-          hostNetwork: true
+        patch:
+          # pod-spec EnvoyProxy (EG v1.10) не має hostNetwork — задаємо патчем; dnsPolicy, щоб резолвити імена кластера
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  hostNetwork: true
+                  dnsPolicy: ClusterFirstWithHostNet
         container:
           securityContext:
             allowPrivilegeEscalation: true

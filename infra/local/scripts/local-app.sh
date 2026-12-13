@@ -9,7 +9,7 @@
 # Перевизначення: CLUSTER_NAME, KUBE_CONTEXT, VERSION, ENV.
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$ROOT"
 # shellcheck source=infra-vars.sh
 source "$ROOT/infra/local/scripts/infra-vars.sh"

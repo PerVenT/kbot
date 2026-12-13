@@ -1,4 +1,4 @@
 # local env: секретів немає — цей файл не потрібен.
-# Значення середовища (імʼя кластера, домен, мережі, SAN, gitops) — у variables.tf (SSoT); у tfvars їх не класти:
+# Значення середовища (імʼя кластера, домен, мережі, SAN, gitops) — у variables.tf; у tfvars їх не класти:
 # tfvars тихо перекрив би SSoT.
 # Тимчасова гілка для Flux: make local-up GIT_BRANCH_TF=<гілка>. Дистрибутив: make local-up DISTRO=kind.
