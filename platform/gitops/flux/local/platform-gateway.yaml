@@ -14,6 +14,11 @@ metadata:
   name: host-proxy
   namespace: envoy-gateway-system
 spec:
+  # cilium-envoy (L7-проксі Cilium, hostNetwork) займає абстрактні сокети base-id 0 у мережевому просторі вузла;
+  # Envoy теж у hostNetwork → інший base-id, інакше "unable to bind domain socket ... errno=98"
+  extraArgs:
+    - --base-id
+    - "1"
   provider:
     type: Kubernetes
     kubernetes:
