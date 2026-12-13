@@ -11,11 +11,15 @@ spec:
   targetNamespace: platform-sso
   dependsOn:
     - name: pki
+  # Схема чарту посилається на https://charts.authelia.com/definitions.json;
+  # helm-controller зовнішні $ref не завантажує → валідацію робить make lint 
   install:
     createNamespace: true
+    disableSchemaValidation: true
     remediation:
       retries: -1
   upgrade:
+    disableSchemaValidation: true
     remediation:
       retries: 3
   chart:
