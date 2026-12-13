@@ -83,7 +83,7 @@ variable "gitops" {
   })
   default = {
     url    = "https://github.com/PerVenT/kbot"
-    branch = "dev"
+    branch = "main"
     path   = "platform/gitops/flux/local"
   }
 }
