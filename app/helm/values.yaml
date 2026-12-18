@@ -11,7 +11,7 @@ replicaCount: 1
 image:
   # Префікс образу (<repository>/kbot). Задає той, хто деплоїть, з infra registry.kbot_image_repository
   repository: ""
-  tag: "v0.1.3-5a33619"
+  tag: ""
   arch: ""
   pullPolicy: IfNotPresent
 secret:
