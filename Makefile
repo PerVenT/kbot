@@ -200,7 +200,7 @@ APP             := kbot
 APP_VALUES      ?= $(APP_DIR)/helm/values.yaml
 PLATFORMS       ?= linux/amd64,linux/arm64
 BUILD_PLATFORMS ?= linux/amd64,linux/arm64,darwin/arm64,windows/amd64
-VERSION         ?= $(shell git describe --tags --exact-match 2>/dev/null || echo "$$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)-$$(git rev-parse --short HEAD 2>/dev/null || echo dev)")
+VERSION         ?= $(shell bash $(APP_DIR)/hack/version.sh 2>/dev/null || echo v0.0.0-dev)
 CHART_VERSION   := $(patsubst v%,%,$(VERSION))
 IMAGE           := $(REGISTRY)/$(APP):$(VERSION)
 
