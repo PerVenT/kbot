@@ -1,0 +1,71 @@
+# cert-manager + trust-manager (wrapper-чарт, як у старому шляху) і kube-pki.
+# Secret cert-manager/kube-ca кладе TF до старту Flux (envs/dev).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cert-manager
+  namespace: flux-system
+spec:
+  interval: 10m
+  releaseName: cert-manager
+  targetNamespace: cert-manager
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/charts/cert-manager
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  values:
+    cert-manager:
+      config:
+        enableGatewayAPI: true
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: dev.yaml
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+dependsOn: [cert-manager, desec-webhook]
+metadata:
+  name: pki
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: kube-pki
+  targetNamespace: cert-manager
+  dependsOn:
+    - name: cert-manager
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/charts/kube-pki
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: dev.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain

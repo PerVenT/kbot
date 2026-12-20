@@ -1,0 +1,12 @@
+# dev env: платформа і kbot через Flux (kbot — OCI-чарт з ghcr.io)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - env-values.yaml
+  - platform-pki.yaml
+  - platform-gateway.yaml
+  - platform-sso.yaml
+  - platform-network.yaml
+  - platform-dns-webhook.yaml
+  - smoke-test.yaml
+  - app-kbot.yaml

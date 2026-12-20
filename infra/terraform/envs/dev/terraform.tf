@@ -1,18 +1,11 @@
 terraform {
-  required_version = ">= 1.8"
+  required_version = ">= 1.13"
 
+  # State — локальний файл (gitignored); у ньому приватний deploy key.
   required_providers {
-    hyperv = {
-      source  = "taliesins/hyperv"
-      version = "~> 1.2.1"
-    }
-    ssh = {
-      source  = "loafoe/ssh"
-      version = "~> 2.7"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
+    external = {
+      source  = "hashicorp/external"
+      version = ">= 2.4"
     }
     helm = {
       source  = "hashicorp/helm"
@@ -24,11 +17,11 @@ terraform {
     }
     github = {
       source  = "integrations/github"
-      version = "~> 6.6"
+      version = ">= 6.13"
     }
     tls = {
       source  = "hashicorp/tls"
-      version = "~> 4.0"
+      version = ">= 4.4"
     }
   }
 }

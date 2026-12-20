@@ -1,29 +1,20 @@
-provider "hyperv" {
-  user     = var.hyperv.user
-  password = var.hyperv_password
-  host     = var.hyperv.host
-  port     = var.hyperv.port
-  https    = var.hyperv.https
-  insecure = true
-}
-
-provider "github" {
-  owner = local.gh[0]
-  token = var.github_token
-}
-
 provider "kubernetes" {
-  host                   = module.k3s.endpoint
-  cluster_ca_certificate = module.k3s.ca_certificate
-  client_certificate     = module.k3s.client_certificate
-  client_key             = module.k3s.client_key
+  host                   = local.c.endpoint
+  cluster_ca_certificate = local.c.ca_certificate
+  client_certificate     = local.c.client_certificate
+  client_key             = local.c.client_key
 }
 
 provider "helm" {
   kubernetes = {
-    host                   = module.k3s.endpoint
-    cluster_ca_certificate = module.k3s.ca_certificate
-    client_certificate     = module.k3s.client_certificate
-    client_key             = module.k3s.client_key
+    host                   = local.c.endpoint
+    cluster_ca_certificate = local.c.ca_certificate
+    client_certificate     = local.c.client_certificate
+    client_key             = local.c.client_key
   }
+}
+
+# Створює/видаляє deploy key для Flux. Токен — з оточення GITHUB_TOKEN (make dev-up/dev-down: gh auth token),
+provider "github" {
+  owner = local.gh[0]
 }

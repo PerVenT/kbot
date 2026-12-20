@@ -189,6 +189,34 @@ local-secrets: ## Секрети Authelia і kbot з ./state у кластер (
 local-app: ## Зібрати локальний образ kbot, завантажити в кластер local і helm upgrade (без ghcr.io)
 	bash $(INFRA_SCRIPTS)/local-app.sh
 
+# ==============================================================================
+# Dev env: TF (модулі з git) + Flux; kbot — OCI-чарт з ghcr.io. По черзі з local (ті самі порти).
+# ==============================================================================
+TF_DEV := infra/terraform/envs/dev
+# Рекурсивний make для dev: прибираємо з оточення змінні, які батьківський make уже обчислив для ENV=local
+# і експортував (export DOMAIN CLUSTER_NAME …) — інакше `?=` у дочірньому make їх не перевизначить.
+DEV_MAKE = env -u DOMAIN -u CLUSTER_NAME -u SSO_NAMESPACE -u GITOPS_NAMESPACE $(MAKE) --no-print-directory ENV=dev
+
+.PHONY: dev-up dev-down dev-secrets
+
+##@ Dev (TF + Flux, pull-модель)
+dev-up: ## Кластер dev (k3d) + Cilium + Envoy + Flux, потім секрети (спершу make local-down)
+	$(DEV_MAKE) oidc-config
+	bash $(INFRA_SCRIPTS)/preflight.sh
+	tofu -chdir=$(TF_DEV) init -upgrade
+	GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_DEV) apply $(TF_APPLY_FLAGS)
+	kubectl config use-context k3d-$$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
+	$(DEV_MAKE) dev-secrets
+
+dev-down: ## Видалити кластер dev
+	GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_DEV) destroy $(TF_APPLY_FLAGS)
+
+dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC (до sops+age)
+	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
+	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
+	bash $(PLAT_SCRIPTS)/registry-secrets.sh
+	bash $(PLAT_SCRIPTS)/desec-secret.sh
+
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"
 

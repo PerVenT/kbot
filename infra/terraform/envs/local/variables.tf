@@ -70,8 +70,18 @@ variable "network" {
 
 variable "oidc" {
   description = "Audience (client id) OIDC у kube-apiserver; той самий client id отримують Authelia і kbot (cluster-vars)"
-  type        = object({ client_id = string })
-  default     = { client_id = "kbot" }
+  type = object({
+      client_id = string
+      ca        = string
+    })
+  default = {
+      client_id = "kbot"
+      ca        = "pki"
+    }
+  validation {
+      condition     = contains(["pki", "system"], var.oidc.ca)
+      error_message = "oidc.ca: pki | system."
+    }
 }
 
 variable "gitops" {

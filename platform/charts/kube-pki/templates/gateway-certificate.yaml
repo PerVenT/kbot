@@ -1,0 +1,19 @@
+{{- if .Values.gatewayCertificate.enabled }}
+{{- $domain := required "global.baseDomain is required for gatewayCertificate" .Values.global.baseDomain }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Values.gatewayCertificate.secretName | quote }}
+  namespace: {{ required "route.gateway.namespace is required for gatewayCertificate" .Values.route.gateway.namespace | quote }}
+spec:
+  secretName: {{ .Values.gatewayCertificate.secretName | quote }}
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+  issuerRef:
+    name: {{ required "global.clusterIssuer is required for gatewayCertificate" .Values.global.clusterIssuer | quote }}
+    kind: ClusterIssuer
+  dnsNames:
+    - {{ printf "*.%s" $domain | quote }}
+    - {{ $domain | quote }}
+{{- end }}

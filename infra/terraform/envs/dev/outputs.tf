@@ -1,16 +1,17 @@
 output "cluster_name" {
-  value = module.k3s.name
+  value = local.c.name
 }
 
-output "config_host" {
-  value = module.k3s.endpoint
+output "context" {
+  description = "kube-контекст у ~/.kube/config"
+  value       = "k3d-${var.cluster.name}"
 }
 
-output "nodes" {
-  value = module.vm.nodes
+output "endpoint" {
+  value = local.c.endpoint
 }
 
 output "kubeconfig" {
-  value     = module.k3s.kubeconfig
+  value     = local.c.kubeconfig
   sensitive = true
 }

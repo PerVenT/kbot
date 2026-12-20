@@ -1,0 +1,68 @@
+# Чарт kbot з ghcr.io: Flux щохвилини дивиться в реєстр і бере найновішу версію в діапазоні.
+# ">=0.0.0-0" — будь-яка версія, включно з пререлізами (збірки з гілки dev: 0.1.4-<час>.<хеш>).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kbot
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: ${kbot_chart_url}
+  ref:
+    semver: ">=0.0.0-0"
+  secretRef:
+    name: ghcr-auth
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kbot
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: kbot
+  targetNamespace: kbot
+  dependsOn:
+    - name: pki
+    - name: sso
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  chartRef:
+    kind: OCIRepository
+    name: kbot
+    namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: dev.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: kbot_image_repository
+      targetPath: image.repository
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: oidc_client_id
+      targetPath: oidc.clientId
+  values:
+    imagePullSecrets:
+      - name: ghcr-auth
+    secret:
+      create: false      # Secret kbot кладе make dev-secrets
+    oidc:
+      useMeshCA: false   # issuer з сертифікатом Let's Encrypt → системні корені
+    valkey:
+      enabled: true
+      tls:
+        enabled: true

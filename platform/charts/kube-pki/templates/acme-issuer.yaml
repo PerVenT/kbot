@@ -11,11 +11,37 @@ spec:
     privateKeySecretRef:
       name: {{ printf "%s-account-key" $issuer | quote }}
     solvers:
+      {{- if eq .Values.acme.solver "http01" }}
       - http01:
           gatewayHTTPRoute:
             parentRefs:
-              - name: {{ required "route.gateway.name is required when acme.email is set" .Values.route.gateway.name | quote }}
-                namespace: {{ required "route.gateway.namespace is required when acme.email is set" .Values.route.gateway.namespace | quote }}
+              - name: {{ required "route.gateway.name is required for http01" .Values.route.gateway.name | quote }}
+                namespace: {{ required "route.gateway.namespace is required for http01" .Values.route.gateway.namespace | quote }}
                 kind: Gateway
                 sectionName: http
+      {{- else if eq .Values.acme.solver "dns01" }}
+      {{- $provider := required "acme.dns01.provider is required for dns01 (cloudflare | webhook)" .Values.acme.dns01.provider }}
+      {{- $secretName := required "acme.dns01.secretName is required for dns01" .Values.acme.dns01.secretName }}
+      {{- $secretKey := required "acme.dns01.secretKey is required for dns01" .Values.acme.dns01.secretKey }}
+      {{- if eq $provider "cloudflare" }}
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: {{ $secretName | quote }}
+              key: {{ $secretKey | quote }}
+      {{- else if eq $provider "webhook" }}
+      - dns01:
+          webhook:
+            groupName: {{ required "acme.dns01.webhook.groupName is required for dns01 webhook" .Values.acme.dns01.webhook.groupName | quote }}
+            solverName: {{ required "acme.dns01.webhook.solverName is required for dns01 webhook" .Values.acme.dns01.webhook.solverName | quote }}
+            config:
+              {{ required "acme.dns01.webhook.secretRefField is required for dns01 webhook" .Values.acme.dns01.webhook.secretRefField }}:
+                name: {{ $secretName | quote }}
+                key: {{ $secretKey | quote }}
+      {{- else }}
+      {{- fail (printf "Unsupported acme.dns01.provider %q: expected cloudflare | webhook" $provider) }}
+      {{- end }}
+      {{- else }}
+      {{- fail (printf "Unsupported acme.solver %q: expected http01 | dns01" .Values.acme.solver) }}
+      {{- end }}
 {{- end }}
