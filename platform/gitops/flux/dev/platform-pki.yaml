@@ -37,7 +37,6 @@ spec:
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
-dependsOn: [cert-manager, desec-webhook]
 metadata:
   name: pki
   namespace: flux-system
@@ -47,6 +46,7 @@ spec:
   targetNamespace: cert-manager
   dependsOn:
     - name: cert-manager
+    - name: desec-webhook
   install:
     remediation:
       retries: 3
