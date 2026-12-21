@@ -1,0 +1,44 @@
+# Контракт platform-sso: Authelia у ns platform-sso, Service platform-sso:9091.
+# Секрети (authelia-secrets тощо) кладе make dev-secrets — до того HelmRelease повторює спроби.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sso
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: authelia
+  targetNamespace: platform-sso
+  dependsOn:
+    - name: pki
+  # Схема чарту посилається на https://charts.authelia.com/definitions.json;
+  # helm-controller зовнішні $ref не завантажує → валідацію робить make lint 
+  install:
+    createNamespace: true
+    disableSchemaValidation: true
+    remediation:
+      retries: -1
+  upgrade:
+    disableSchemaValidation: true
+    remediation:
+      retries: 3
+  chart:
+    spec:
+      chart: ./platform/charts/authelia
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: env-values
+      valuesKey: dev.yaml
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: base_domain
+      targetPath: global.baseDomain
+    - kind: ConfigMap
+      name: cluster-vars
+      valuesKey: oidc_client_id
+      targetPath: "extraOidcClients[0].client_id"

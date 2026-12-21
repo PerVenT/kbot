@@ -1,4 +1,3 @@
 # Значення середовища — у variables.tf (SSoT); tfvars лише для секретів, значення середовища сюди не класти.
 # Секрети — через змінні оточення:
-#   export TF_VAR_hyperv_password="..."
 #   export GITHUB_TOKEN="..."

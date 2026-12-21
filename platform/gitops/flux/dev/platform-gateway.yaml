@@ -1,0 +1,19 @@
+# Gateway platform-gateway — окремою Flux Kustomization, щоб підставити ${base_domain} з ConfigMap cluster-vars.
+# Wildcard TLS-сертифікат створює cert-manager gateway-shim (анотація на Gateway), не блокуючи HelmRelease/pki.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-gateway
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./platform/gitops/flux/dev/gateway
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

@@ -9,10 +9,13 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "$ROOT/infra/local/scripts/infra-vars.sh"
 DOMAIN="$(infra_var dns base_domain)"
 CLIENT_ID="$(infra_var oidc client_id)"
+OIDC_CA="$(infra_var oidc ca)"
 PKI_DIR="${PKI_DIR:-$ROOT/state/pki}"
 OIDC_OUT="${OIDC_OUT:-$ROOT/state/${ENV:-local}/auth-config.yaml}"
 
-[ -s "$PKI_DIR/root.pem" ] || { echo "render-k8s-oidc: немає $PKI_DIR/root.pem — запусти: make pki" >&2; exit 1; }
+if [ "$OIDC_CA" = "pki" ]; then
+  [ -s "$PKI_DIR/root.pem" ] || { echo "render-k8s-oidc: немає $PKI_DIR/root.pem — запусти: make pki" >&2; exit 1; }
+fi
 mkdir -p "$(dirname "$OIDC_OUT")"
 
 {
@@ -24,9 +27,11 @@ jwt:
       url: https://auth.${DOMAIN}
       audiences:
         - ${CLIENT_ID}
-      certificateAuthority: |
 EOF
-  tr -d '\r' < "$PKI_DIR/root.pem" | sed '/^$/d; s/^/        /'
+  if [ "$OIDC_CA" = "pki" ]; then
+    echo "      certificateAuthority: |"
+    tr -d '\r' < "$PKI_DIR/root.pem" | sed '/^$/d; s/^/        /'
+  fi
   cat <<'EOF'
     claimMappings:
       username:

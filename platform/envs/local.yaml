@@ -15,6 +15,11 @@ route:
     namespace: platform-gateway
     sectionName: https
 
+authelia:
+  configMap:
+    session:
+      name: authelia_session_local
+
 extraOidcClients:
   - client_id: kbot
     client_name: kbot

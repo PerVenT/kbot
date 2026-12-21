@@ -1,16 +1,29 @@
 global:
-  clusterIssuer: letsencrypt-prod
+  clusterIssuer: letsencrypt
   internalClusterIssuer: kube-ca
   ssoNamespace: platform-sso
   gitopsNamespace: argocd
   caSecret: kube-ca-public
 bundle:
   enabled: true
+acme:
+  email: acme@pervent.dev
+  server: https://acme-v02.api.letsencrypt.org/directory
+  solver: dns01
+  dns01:
+    provider: "webhook"
 route:
   gateway:
     name: platform-gateway
     namespace: platform-gateway
     sectionName: https
+# Wildcard TLS-сертифікат створює cert-manager gateway-shim за анотацією на Gateway
+gatewayCertificate:
+  enabled: false
+authelia:
+  configMap:
+    session:
+      name: authelia_session_dev
 extraOidcClients:
   - client_id: kbot
     client_name: kbot

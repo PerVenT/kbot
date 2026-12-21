@@ -1,6 +1,7 @@
 # Secret cert-manager/kube-ca (tls.crt = intermediate, tls.key, ca.crt = root) кладеться ЗЗОВНІ:
 # новий шлях — TF (envs/local), старий — make dev (pki.sh secret-yaml). Root у кластер не потрапляє.
 global:
+  baseDomain: ""
   internalClusterIssuer: kube-ca
   caSecret: kube-ca-public
   # ACME ClusterIssuer (рендериться лише коли задано acme.email)
@@ -17,10 +18,29 @@ bundle:
     - traefik
     - argocd
 
-# ACME (Let's Encrypt) ClusterIssuer з іменем global.clusterIssuer; HTTP-01 через Gateway route.gateway (listener http)
+# ACME (Let's Encrypt) ClusterIssuer з іменем global.clusterIssuer
 acme:
   email: ""
+  # staging: https://acme-staging-v02.api.letsencrypt.org/directory
   server: https://acme-v02.api.letsencrypt.org/directory
+  # http01 — через Gateway route.gateway (listener http); dns01 — TXT через провайдера dns01.provider
+  solver: http01
+  dns01:
+    # cloudflare | webhook
+    provider: ""
+    secretName: acme-dns-token
+    secretKey: api-token
+    # Параметри для provider: webhook (напр. deSEC.io)
+    webhook:
+      groupName: acme.desec.io
+      solverName: desec
+      # Ключ посилання на Secret у config конкретного вебхука (apiKeySecretRef | apiTokenSecretRef | tokenSecretRef)
+      secretRefField: apiKeySecretRef
+
+# Wildcard *.<global.baseDomain> для listener https (Secret у ns route.gateway.namespace)
+gatewayCertificate:
+  enabled: false
+  secretName: platform-gateway-tls
 
 route:
   gateway:

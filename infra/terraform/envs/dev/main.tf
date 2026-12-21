@@ -1,79 +1,106 @@
-# Значення середовища — у variables.tf (SSoT); owner/repo GitOps виводяться з gitops.url
-locals {
-  gh = regex("github\\.com/([^/]+)/([^/.]+)", var.gitops.url)
+# dev env: k3d у Docker (WSL) -> Cilium -> Envoy -> Flux; платформа з flux/dev, kbot - OCI-чарт з ghcr.io (Flux). Модулі - з git за тегом.
+# kbot сюди НЕ входить: make local-app (локальний образ).
+# Модулі — з сусіднього checkout tf-cluster; після тегу: github.com/PerVenT/tf//modules/<m>?ref=<тег>
 
-  # Значення infra, потрібні платформі → ConfigMap flux-system/cluster-vars (valuesFrom / postBuild)
+# Значення середовища — у variables.tf (SSoT). auth-config рендерить make oidc-config (render-k8s-oidc.sh).
+locals {
+  pki_dir          = var.pki_dir != "" ? var.pki_dir : abspath("${path.root}/../../../../state/pki")
+  auth_config_path = var.auth_config_path != "" ? var.auth_config_path : abspath("${path.root}/../../../../state/dev/auth-config.yaml")
+
+  cluster_inputs = {
+    cluster_name               = var.cluster.name
+    workers                    = var.cluster.workers
+    pod_subnet                 = var.cluster.pod_subnet
+    service_subnet             = var.cluster.service_subnet
+    listen_address             = var.ingress.listen_address
+    api_listen_address         = var.api.listen_address
+    api_extra_sans             = concat(["api.${var.dns.base_domain}"], var.api.extra_sans)
+    apiserver_auth_config_path = local.auth_config_path
+  }
+
+  # Значення infra, потрібні платформі -> ConfigMap flux-system/cluster-vars (valuesFrom / postBuild)
   cluster_vars = {
     base_domain           = var.dns.base_domain
+    lb_pool_svc           = var.network.lb_pool_svc
+    lb_pool_app           = var.network.lb_pool_app
     oidc_client_id        = var.oidc.client_id
     kbot_image_repository = var.registry.kbot_image_repository
     git_url               = var.gitops.url
+    kbot_chart_url        = var.registry.kbot_chart_url
   }
 }
 
-# Layer 1a: Compute (Hyper-V VMs)
-module "vm" {
-  source = "github.com/PerVenT/tf//modules/vm-hyperv?ref=v0.3.0"
+# Layer 1: кластер 
+module "k3d" {
+  source = "github.com/PerVenT/tf//modules/k3d?ref=v0.3.2"
 
-  cluster_name   = var.cluster.name
-  switch_name    = var.hyperv.switch_name
-  vlan_id        = var.hyperv.vlan_id
-  base_vhdx_path = var.hyperv.base_vhdx_path
-  vm_storage_dir = var.hyperv.vm_storage_dir
-  nodes          = var.hyperv.nodes
-  ssh_user       = var.hyperv.ssh_user
+  cluster_name               = local.cluster_inputs.cluster_name
+  workers                    = local.cluster_inputs.workers
+  pod_subnet                 = local.cluster_inputs.pod_subnet
+  service_subnet             = local.cluster_inputs.service_subnet
+  listen_address             = local.cluster_inputs.listen_address
+  api_listen_address         = local.cluster_inputs.api_listen_address
+  api_extra_sans             = local.cluster_inputs.api_extra_sans
+  apiserver_auth_config_path = local.cluster_inputs.apiserver_auth_config_path
 }
 
-# Layer 1b: Kubernetes Distro
-module "k3s" {
-  source = "github.com/PerVenT/tf//modules/k3s?ref=v0.3.0"
-
-  cluster_name  = var.cluster.name
-  nodes         = module.vm.nodes
-  ssh_user      = module.vm.ssh_user
-  ssh_use_agent = true
-  cilium_mode   = true
+# Cluster Contract обраного дистрибутива. Поатрибутно: типи outputs k3d і kind різняться (cni_values),
+# тому concat цілих обʼєктів не уніфікується.
+locals {
+  c  = module.k3d
+  gh = regex("github\\.com/([^/]+)/([^/.]+)", var.gitops.url)
 }
 
-# Layer 2a: CNI (Cilium eBPF + L2 Announcements for local LoadBalancer IPs)
-module "cilium" {
-  source = "github.com/PerVenT/tf//modules/cni-cilium?ref=v0.3.0"
-
-  k8s_service_host         = module.k3s.api_host
-  operator_replicas        = length(var.hyperv.nodes) > 1 ? 2 : 1
-  hubble_enabled           = true
-  l2_announcements_enabled = true
+# Layer 1.5: intermediate CA для cert-manager - ДО старту Flux (працює без CNI: лише API/etcd).
+# Root у кластер не потрапляє: тільки ca.crt (публічний сертифікат root) для перевірки ланцюжка.
+resource "kubernetes_namespace_v1" "cert_manager" {
+  metadata {
+    name = "cert-manager"
+  }
+  lifecycle {
+    ignore_changes = [metadata[0].labels, metadata[0].annotations]
+  }
 }
 
-# Layer 2b: Gateway API
-module "gateway" {
-  source     = "github.com/PerVenT/tf//modules/envoy-gateway?ref=v0.3.0"
-  depends_on = [module.cilium]
+resource "kubernetes_secret_v1" "kube_ca" {
+  metadata {
+    name      = "kube-ca"
+    namespace = kubernetes_namespace_v1.cert_manager.metadata[0].name
+  }
+  type = "kubernetes.io/tls"
+  data = {
+    "tls.crt" = try(file("${local.pki_dir}/ca.pem"), "")
+    "tls.key" = try(file("${local.pki_dir}/ca.key"), "")
+    "ca.crt"  = try(file("${local.pki_dir}/root.pem"), "")
+  }
 }
 
-# Layer 2c: Git Auth (SSH deploy key)
-module "git" {
-  source = "github.com/PerVenT/tf//modules/git-github?ref=v0.3.0"
+# Layer 2: Cilium -> Envoy Gateway -> Flux (FluxInstance синхронізує gitops.path з gitops.branch)
+module "platform" {
+  source     = "github.com/PerVenT/tf//modules/platform-bootstrap?ref=v0.3.2"
+  depends_on = [kubernetes_secret_v1.kube_ca]
 
-  owner                = local.gh[0]
-  repository           = local.gh[1]
-  create_repository    = false
-  deploy_key_title     = "flux-${var.cluster.name}"
-  deploy_key_read_only = true
-}
+  cluster = {
+    name       = local.c.name
+    api_host   = local.c.api_host
+    api_port   = local.c.api_port
+    cni_values = local.c.cni_values
+  }
 
-# Layer 2d: GitOps (Flux Operator + FluxInstance)
-module "flux" {
-  source     = "github.com/PerVenT/tf//modules/flux-operator?ref=v0.3.0"
-  depends_on = [module.gateway]
+  cni = {
+    operator_replicas = 1
+    hubble_enabled    = true
+  }
 
-  git_url              = module.git.ssh_url
-  git_ref              = "refs/heads/${var.gitops.branch}"
-  git_path             = var.gitops.path
-  git_ssh_auth_enabled = true
-  git_ssh_private_key  = module.git.ssh_private_key
-  git_ssh_public_key   = module.git.ssh_public_key
-  git_known_hosts      = module.git.known_hosts
+  git = {
+    auth       = "ssh-deploy-key"
+    owner      = local.gh[0]
+    repository = local.gh[1]
+    ref        = "refs/heads/${var.gitops.branch}"
+    path       = var.gitops.path
+  }
 
-  cluster_vars = local.cluster_vars
+  flux = {
+    cluster_vars = local.cluster_vars
+  }
 }

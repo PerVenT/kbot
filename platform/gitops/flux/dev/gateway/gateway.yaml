@@ -1,0 +1,110 @@
+# Контракт platform-gateway на Envoy: Gateway platform-gateway у ns platform-gateway, listeners http/https.
+# Контролер Envoy Gateway (ns envoy-gateway-system) ставить TF (platform-bootstrap).
+# Wildcard TLS-сертифікат (*.${base_domain}) створює cert-manager gateway-shim за анотацією на Gateway.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform-gateway
+---
+# Envoy — DaemonSet з hostNetwork: порти 80/443 вузлів kind/k3d опубліковані на хості
+# (kind — control-plane, k3d — serverlb до всіх вузлів)
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: host-proxy
+  namespace: envoy-gateway-system
+spec:
+  # cilium-envoy (L7-проксі Cilium, hostNetwork) займає абстрактні сокети base-id 0 у мережевому просторі вузла;
+  # Envoy теж у hostNetwork → інший base-id, інакше "unable to bind domain socket ... errno=98"
+  extraArgs:
+    - --base-id
+    - "1"
+  provider:
+    type: Kubernetes
+    kubernetes:
+      # з hostNetwork слухати саме 80/443 (за замовчуванням привілейовані порти зсуваються на +10000)
+      useListenerPortAsContainerPort: true
+      envoyService:
+        type: ClusterIP
+      envoyDaemonSet:
+        pod:
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+        patch:
+          # pod-spec EnvoyProxy (EG v1.10) не має hostNetwork — задаємо патчем; dnsPolicy, щоб резолвити імена кластера
+          type: StrategicMerge
+          value:
+            spec:
+              template:
+                spec:
+                  hostNetwork: true
+                  dnsPolicy: ClusterFirstWithHostNet
+        container:
+          securityContext:
+            allowPrivilegeEscalation: true
+            capabilities:
+              add:
+                - NET_BIND_SERVICE
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: host-proxy
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: platform-gateway
+  namespace: platform-gateway
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+spec:
+  gatewayClassName: envoy
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${base_domain}"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: platform-gateway-tls
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# HTTP → HTTPS для всіх хостів
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: https-redirect
+  namespace: platform-gateway
+spec:
+  parentRefs:
+    - name: platform-gateway
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301

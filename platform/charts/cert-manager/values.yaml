@@ -2,6 +2,9 @@ cert-manager:
   crds:
     enabled: true
     keep: true
+  extraArgs:
+    - --dns01-recursive-nameservers-only
+    - --dns01-recursive-nameservers=https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
 
 trust-manager:
   enabled: true
