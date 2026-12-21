@@ -17,8 +17,9 @@ route:
     name: platform-gateway
     namespace: platform-gateway
     sectionName: https
+# Wildcard TLS-сертифікат створює cert-manager gateway-shim за анотацією на Gateway
 gatewayCertificate:
-  enabled: true
+  enabled: false
 extraOidcClients:
   - client_id: kbot
     client_name: kbot

@@ -208,8 +208,12 @@ dev-up: ## Кластер dev (k3d) + Cilium + Envoy + Flux, потім секр
 	kubectl config use-context k3d-$$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
 	$(DEV_MAKE) dev-secrets
 
-dev-down: ## Видалити кластер dev
-	GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_DEV) destroy $(TF_APPLY_FLAGS)
+dev-down: ## Видалити кластер dev (GitHub deploy key + k3d + локальний state)
+	@if tofu -chdir=$(TF_DEV) state list 2>/dev/null | grep -q 'github_repository_deploy_key.this'; then \
+		GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_DEV) destroy -target='module.platform.module.git[0].github_repository_deploy_key.this' -auto-approve $(TF_APPLY_FLAGS); \
+	fi
+	k3d cluster delete $$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
+	rm -f $(TF_DEV)/terraform.tfstate $(TF_DEV)/terraform.tfstate.backup
 
 dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC (до sops+age)
 	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
