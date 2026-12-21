@@ -20,6 +20,10 @@ route:
 # Wildcard TLS-сертифікат створює cert-manager gateway-shim за анотацією на Gateway
 gatewayCertificate:
   enabled: false
+authelia:
+  configMap:
+    session:
+      name: authelia_session_dev
 extraOidcClients:
   - client_id: kbot
     client_name: kbot
