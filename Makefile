@@ -215,11 +215,12 @@ dev-down: ## Видалити кластер dev (GitHub deploy key + k3d + ло
 	k3d cluster delete $$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
 	rm -f $(TF_DEV)/terraform.tfstate $(TF_DEV)/terraform.tfstate.backup
 
-dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC (до sops+age)
+dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC, preview (GitHub RO + Telegram)
 	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
 	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
 	bash $(PLAT_SCRIPTS)/registry-secrets.sh
 	bash $(PLAT_SCRIPTS)/desec-secret.sh
+	bash $(PLAT_SCRIPTS)/preview-secrets.sh
 
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"

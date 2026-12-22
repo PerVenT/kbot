@@ -1,0 +1,117 @@
+# Telegram-провайдер для сповіщень Flux (token і chat_id — із Secret flux-system/telegram-notify)
+apiVersion: notification.toolkit.fluxcd.io/v1
+kind: Provider
+metadata:
+  name: telegram
+  namespace: flux-system
+spec:
+  type: telegram
+  # Значення chat_id у Secret зберігається в лапках ("-100..."), бо kustomize знімає лапки з ${chat_id}
+  channel: ${chat_id}
+  secretRef:
+    name: telegram-notify
+---
+# Опитує відкриті PR із міткою "preview" за read-only Fine-grained PAT (github-api-token)
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSetInputProvider
+metadata:
+  name: pr-previews
+  namespace: flux-system
+spec:
+  type: GitHubPullRequest
+  url: ${git_url}
+  secretRef:
+    name: github-api-token
+  filter:
+    labels:
+      - preview
+    limit: 5
+---
+# Генерує ізольований namespace + whoami + Telegram Alert на кожен активний PR; при закритті PR усе прибирає автоматично
+apiVersion: fluxcd.controlplane.io/v1
+kind: ResourceSet
+metadata:
+  name: pr-previews
+  namespace: flux-system
+spec:
+  dependsOn:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: sso
+      namespace: flux-system
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      name: platform-gateway
+      namespace: flux-system
+  inputsFrom:
+    - apiVersion: fluxcd.controlplane.io/v1
+      kind: ResourceSetInputProvider
+      name: pr-previews
+  resources:
+    - apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: preview-pr-<< inputs.id >>
+        labels:
+          app.kubernetes.io/part-of: pr-preview
+    - apiVersion: source.toolkit.fluxcd.io/v1
+      kind: GitRepository
+      metadata:
+        name: preview-pr-<< inputs.id >>
+        namespace: flux-system
+      spec:
+        interval: 1m
+        url: ${git_url}
+        ref:
+          branch: "<< inputs.branch >>"
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      metadata:
+        name: preview-pr-<< inputs.id >>
+        namespace: flux-system
+      spec:
+        interval: 5m
+        releaseName: whoami
+        targetNamespace: preview-pr-<< inputs.id >>
+        install:
+          createNamespace: false
+          remediation:
+            retries: 3
+        upgrade:
+          remediation:
+            retries: 3
+        chart:
+          spec:
+            chart: ./platform/smoke-test/whoami
+            reconcileStrategy: Revision
+            sourceRef:
+              kind: GitRepository
+              name: preview-pr-<< inputs.id >>
+              namespace: flux-system
+        valuesFrom:
+          - kind: ConfigMap
+            name: env-values
+            valuesKey: dev.yaml
+          - kind: ConfigMap
+            name: cluster-vars
+            valuesKey: base_domain
+            targetPath: global.baseDomain
+        values:
+          route:
+            subdomain: "pr-<< inputs.id >>"
+            sso:
+              provider: envoy
+    - apiVersion: notification.toolkit.fluxcd.io/v1
+      kind: Alert
+      metadata:
+        name: preview-pr-<< inputs.id >>
+        namespace: flux-system
+      spec:
+        providerRef:
+          name: telegram
+        eventSeverity: info
+        summary: "PR #<< inputs.id >> (<< inputs.branch >>): https://pr-<< inputs.id >>.${base_domain}"
+        eventSources:
+          - kind: HelmRelease
+            name: preview-pr-<< inputs.id >>
+            namespace: flux-system

@@ -8,5 +8,6 @@ resources:
   - platform-sso.yaml
   - platform-network.yaml
   - platform-dns-webhook.yaml
+  - platform-preview.yaml
   - smoke-test.yaml
   - app-kbot.yaml
