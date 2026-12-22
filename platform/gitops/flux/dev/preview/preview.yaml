@@ -71,8 +71,9 @@ spec:
         namespace: flux-system
       spec:
         interval: 5m
-        releaseName: whoami
+        releaseName: preview-pr-<< inputs.id >>
         targetNamespace: preview-pr-<< inputs.id >>
+        storageNamespace: preview-pr-<< inputs.id >>
         install:
           createNamespace: false
           remediation:
