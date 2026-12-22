@@ -1,0 +1,24 @@
+# Ephemeral PR Previews (Flux Operator ResourceSet + Telegram alerts).
+# Окремою Flux Kustomization, щоб підставити ${git_url}, ${base_domain} (cluster-vars) і ${chat_id} (telegram-notify).
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-preview
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./platform/gitops/flux/dev/preview
+  prune: true
+  dependsOn:
+    - name: platform-gateway
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
+      - kind: Secret
+        name: telegram-notify
+        optional: true

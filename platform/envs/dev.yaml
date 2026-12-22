@@ -24,6 +24,11 @@ authelia:
   configMap:
     session:
       name: authelia_session_dev
+previewAccess:
+  enabled: true
+  groups:
+    - admins
+    - qa
 extraOidcClients:
   - client_id: kbot
     client_name: kbot

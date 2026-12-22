@@ -20,6 +20,19 @@ stringData:
         - domain: {{ printf "%s.%s" . $domain | quote }}
           policy: bypass
         {{- end }}
+        {{- if and .Values.previewAccess.enabled .Values.previewAccess.groups }}
+        {{- $escapedDomain := replace "." "\\." $domain }}
+        {{- $previewPrefix := .Values.previewAccess.subdomainPrefix | default "pr-" }}
+        {{- $previewRegex := printf "^%s[0-9]+\\.%s$" $previewPrefix $escapedDomain }}
+        - domain_regex: {{ $previewRegex | quote }}
+          policy: one_factor
+          subject:
+            {{- range .Values.previewAccess.groups }}
+            - - {{ printf "group:%s" . | quote }}
+            {{- end }}
+        - domain_regex: {{ $previewRegex | quote }}
+          policy: deny
+        {{- end }}
         - domain: {{ printf "*.%s" $domain | quote }}
           policy: one_factor
     identity_providers:

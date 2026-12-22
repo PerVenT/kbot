@@ -6,6 +6,10 @@ route:
     namespace: platform-gateway
     sectionName: https
 extraBypassSubdomains: []
+previewAccess:
+  enabled: false
+  subdomainPrefix: "pr-"
+  groups: []
 extraOidcClients: []
 authelia:
   pod:
