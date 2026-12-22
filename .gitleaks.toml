@@ -1,0 +1,10 @@
+title = "kbot gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "kbot-tele-token"
+description = "Telegram Bot Token assigned to TELE_TOKEN"
+regex = '''(?i)tele_token\s*[:=]\s*['"]?[0-9]{8,10}:[A-Za-z0-9_-]{35}['"]?'''
+keywords = ["tele_token"]
