@@ -110,7 +110,10 @@ spec:
         providerRef:
           name: telegram
         eventSeverity: info
-        summary: "PR #<< inputs.id >> (<< inputs.branch >>): https://pr-<< inputs.id >>.${base_domain}"
+        eventMetadata:
+          preview: "https://pr-<< inputs.id >>.${base_domain}"
+          pr: "#<< inputs.id >>"
+          branch: "<< inputs.branch >>"
         eventSources:
           - kind: HelmRelease
             name: preview-pr-<< inputs.id >>

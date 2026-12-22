@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Секрети для Ephemeral PR Previews у flux-system:
-#   1. github-api-token (key: token) — строго Fine-grained PAT (Read-only: Metadata + Pull requests), БЕЗ fallback на gh auth token.
+#   1. github-api-token (keys: username, password) — строго Fine-grained PAT (Read-only: Metadata + Pull requests), БЕЗ fallback на gh auth token.
 #   2. telegram-notify (keys: token, chat_id) — бот і чат для сповіщень Flux notification-controller.
 set -euo pipefail
 
@@ -13,10 +13,10 @@ missing=0
 if [ ! -s "$GH_TOKEN_FILE" ]; then
   cat >&2 <<EOF
 preview-secrets: немає $GH_TOKEN_FILE
-Створи Fine-grained PAT у GitHub (Settings -> Developer settings -> Fine-grained tokens):
+Створити Fine-grained PAT у GitHub (Settings -> Developer settings -> Fine-grained tokens):
   - Repository access: Only select repositories -> PerVenT/kbot
-  - Permissions: Metadata (Read-only), Pull requests (Read-only) — жодних прав запису!
-  - Збережи токен у $GH_TOKEN_FILE (chmod 600)
+  - Permissions: Metadata (Read-only), Pull requests (Read-only)
+  - Зберегти токен у $GH_TOKEN_FILE (chmod 600)
 EOF
   missing=1
 fi
@@ -39,7 +39,8 @@ TG_CHAT=$(tr -d '\r\n' < "$TG_CHAT_FILE")
 kubectl create namespace flux-system --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl -n flux-system create secret generic github-api-token \
-  --from-literal=token="$GH_TOKEN" \
+  --from-literal=username=git \
+  --from-literal=password="$GH_TOKEN" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # Лапки навколо chat_id потрібні, щоб після kustomize + Flux postBuild числовий ID (-100...) лишався YAML-рядком
