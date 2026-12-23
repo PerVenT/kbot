@@ -1,5 +1,5 @@
 module "cluster" {
-  source = "github.com/PerVenT/tf//modules/gke?ref=v0.1.1"
+  source = "github.com/PerVenT/tf//modules/gke?ref=v0.4.1"
 
   project_id   = var.project_id
   location     = var.gke.location

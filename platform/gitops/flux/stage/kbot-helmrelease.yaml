@@ -28,7 +28,7 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: env-values
-      valuesKey: demo.yaml
+      valuesKey: stage.yaml
     - kind: ConfigMap
       name: cluster-vars
       valuesKey: base_domain

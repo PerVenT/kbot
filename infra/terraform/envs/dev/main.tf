@@ -32,7 +32,7 @@ locals {
 
 # Layer 1: кластер 
 module "k3d" {
-  source = "github.com/PerVenT/tf//modules/k3d?ref=v0.3.2"
+  source = "github.com/PerVenT/tf//modules/k3d?ref=v0.4.0"
 
   cluster_name               = local.cluster_inputs.cluster_name
   workers                    = local.cluster_inputs.workers
@@ -77,7 +77,7 @@ resource "kubernetes_secret_v1" "kube_ca" {
 
 # Layer 2: Cilium -> Envoy Gateway -> Flux (FluxInstance синхронізує gitops.path з gitops.branch)
 module "platform" {
-  source     = "github.com/PerVenT/tf//modules/platform-bootstrap?ref=v0.3.2"
+  source     = "github.com/PerVenT/tf//modules/platform-bootstrap?ref=v0.4.0"
   depends_on = [kubernetes_secret_v1.kube_ca]
 
   cluster = {

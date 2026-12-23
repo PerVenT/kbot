@@ -6,6 +6,9 @@ global:
   caSecret: kube-ca-public
 acme:
   email: admin@pervent.dev
+  solver: dns01
+  dns01:
+    provider: "webhook"
 
 bundle:
   enabled: false
@@ -14,6 +17,10 @@ route:
     name: platform-gateway
     namespace: platform-gateway
     sectionName: https
+authelia:
+  configMap:
+    session:
+      name: authelia_session_stage
 extraOidcClients:
   - client_id: kbot
     client_name: kbot

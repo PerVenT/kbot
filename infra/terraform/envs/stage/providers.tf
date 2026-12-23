@@ -7,6 +7,9 @@ provider "github" {
   token = var.github_token
 }
 
+# Токен читається автоматично зі змінної середовища DESEC_API_TOKEN
+provider "desec" {}
+
 provider "kubernetes" {
   host                   = module.k3s.endpoint
   cluster_ca_certificate = module.k3s.ca_certificate

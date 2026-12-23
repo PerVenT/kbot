@@ -1,11 +1,11 @@
-# demo env — ЄДИНЕ ДЖЕРЕЛО значень рівня infra (SSoT).
+# stage env — ЄДИНЕ ДЖЕРЕЛО значень рівня infra (SSoT).
 # Скрипти й Makefile читають їх: yq -p hcl '.variable.<група>.default.<ключ>'. Тому default — лише літерали.
 # У tfvars — тільки секрети / значення облікового запису (див. vars.tfvars.example).
 
 variable "cluster" {
   description = "Кластер: імʼя (містить імʼя середовища — видно в kube-контексті)"
   type        = object({ name = string })
-  default     = { name = "kbot-demo" }
+  default     = { name = "kbot-stage" }
 
   validation {
     condition     = can(regex("^[a-z0-9-]+$", var.cluster.name))
@@ -32,7 +32,7 @@ variable "hetzner" {
 variable "dns" {
   description = "Базовий домен середовища (платформа отримує його з cluster-vars)"
   type        = object({ base_domain = string })
-  default     = { base_domain = "demo.pervent.dev" }
+  default     = { base_domain = "stage.pervent.dev" }
 }
 
 variable "oidc" {
@@ -51,8 +51,8 @@ variable "gitops" {
   })
   default = {
     url               = "https://github.com/PerVenT/kbot"
-    branch            = "develop"
-    path              = "platform/gitops/flux/demo"
+    branch            = "dev"
+    path              = "platform/gitops/flux/stage"
     create_repository = false
   }
 }

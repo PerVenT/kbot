@@ -69,7 +69,7 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
-      hostname: auth.${base_domain}
+      hostname: "*.${base_domain}"
       tls:
         mode: Terminate
         certificateRefs:

@@ -30,10 +30,14 @@ terraform {
       source  = "hashicorp/tls"
       version = "~> 4.0"
     }
+    desec = {
+      source  = "Valodim/desec"
+      version = "~> 0.6.1"
+    }
   }
 
   backend "gcs" {
     bucket = "intensive-devops101"
-    prefix = "envs/demo"
+    prefix = "envs/stage"
   }
 }

@@ -220,8 +220,36 @@ dev-secrets: ## Bootstrap SOPS age-ключа (решту секретів dev �
 sops: ## Оновити приватний age-ключ у flux-system/sops-age (FORCE=1 для перезапису)
 	FORCE=1 bash $(PLAT_SCRIPTS)/secrets.sh sops-age
 
-encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make encrypt SRC=kbot/kbot [ENV=dev])
+sops-gcp-kms: ## Покласти GSA JSON (cryptoKeyDecrypter) у flux-system/sops-gcp-kms через pipe
+	bash $(PLAT_SCRIPTS)/secrets.sh sops-gcp-kms
+
+encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make encrypt SRC=kbot/kbot [ENV=dev|stage])
 	bash $(PLAT_SCRIPTS)/secrets.sh encrypt "$(ENV)" "$(SRC)" "$(OUT)"
+
+# ==============================================================================
+# Stage env: Hetzner Cloud (k3s) + Cilium + Envoy + Flux + SOPS (GCP KMS)
+# ==============================================================================
+TF_STAGE := infra/terraform/envs/stage
+
+.PHONY: stage-up stage-down stage-secrets stage-kubeconfig
+
+##@ Stage (Hetzner + TF + Flux + GCP KMS)
+stage-up: ## Кластер stage на Hetzner + Cilium + Envoy + Flux (потребує HCLOUD_TOKEN і ssh-agent)
+	tofu -chdir=$(TF_STAGE) init -upgrade
+	GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_STAGE) apply -var-file=vars.tfvars $(TF_APPLY_FLAGS)
+	@echo "stage-up: кластер готовий. Поклади GSA JSON (cryptoKeyDecrypter) у кластер через: gcloud ... | make stage-secrets"
+
+stage-down: ## Видалити кластер stage на Hetzner (VM + мережа + deploy key)
+	GITHUB_TOKEN=$$(gh auth token) tofu -chdir=$(TF_STAGE) destroy -var-file=vars.tfvars $(TF_APPLY_FLAGS)
+
+stage-secrets: ## Покласти GSA JSON (cryptoKeyDecrypter) у flux-system/sops-gcp-kms через pipe
+	bash $(PLAT_SCRIPTS)/secrets.sh sops-gcp-kms
+
+stage-kubeconfig: ## Вивести kubeconfig stage із OpenTofu output у state/stage/kubeconfig
+	@mkdir -p $(STATE_DIR)/stage
+	@tofu -chdir=$(TF_STAGE) output -raw kubeconfig > $(STATE_DIR)/stage/kubeconfig
+	@chmod 600 $(STATE_DIR)/stage/kubeconfig
+	@echo "export KUBECONFIG=$(abspath $(STATE_DIR)/stage/kubeconfig)"
 
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"

@@ -7,5 +7,5 @@ configMapGenerator:
     files:
       - local.yaml
       - dev.yaml
-      - demo.yaml
+      - stage.yaml
       - prod.yaml

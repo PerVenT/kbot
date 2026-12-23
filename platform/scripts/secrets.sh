@@ -2,6 +2,7 @@
 # Єдина точка керування секретами платформи (замість 7 окремих скриптів).
 # Підкоманди:
 #   secrets.sh sops-age                       — кладе приватний age-ключ у flux-system/sops-age (env/pipe/TTY, без диска й tfstate)
+#   secrets.sh sops-gcp-kms                   — кладе GSA JSON (тільки cryptoKeyDecrypter) у flux-system/sops-gcp-kms через pipe/stdin
 #   secrets.sh encrypt <env> <src> [out]      — шифрує будь-який Secret через SOPS + .sops.yaml (кластер ns/name | stdin | файл)
 #   secrets.sh local-sync                     — генерує та синхронізує секрети Authelia + kbot для local env (без SOPS)
 #   secrets.sh local-kbot                     — синхронізує лише Secret/kbot для local env (dev-gitops)
@@ -43,6 +44,34 @@ cmd_sops_age() {
   printf '%s\n' "$age_key" | apply_secret flux-system sops-age --from-file=age.agekey=/dev/stdin
   unset age_key SOPS_AGE_KEY
   echo "secrets: flux-system/sops-age оновлено (без диска і tfstate)" >&2
+}
+
+cmd_sops_gcp_kms() {
+  if [ "${FORCE:-0}" != "1" ] && kubectl -n flux-system get secret sops-gcp-kms >/dev/null 2>&1; then
+    echo "secrets: flux-system/sops-gcp-kms вже існує (пропуск; для заміни: FORCE=1)" >&2
+    return 0
+  fi
+
+  if [ -t 0 ]; then
+    cat >&2 <<'EOF'
+secrets: передай GSA JSON-ключ (роль roles/cloudkms.cryptoKeyDecrypter) через pipe/stdin, без запису на диск:
+  gcloud iam service-accounts keys create /dev/stdout \
+    --iam-account=flux-sops-decrypt@<PROJECT_ID>.iam.gserviceaccount.com \
+    | bash platform/scripts/secrets.sh sops-gcp-kms
+EOF
+    exit 1
+  fi
+
+  local gsa_json
+  gsa_json=$(cat)
+  if ! printf '%s' "$gsa_json" | jq -e '.type == "service_account" and .private_key != null' >/dev/null 2>&1; then
+    echo "secrets: помилка — очікується валідний GCP Service Account JSON" >&2
+    exit 1
+  fi
+
+  printf '%s' "$gsa_json" | apply_secret flux-system sops-gcp-kms --from-file=sops.gcp-kms.json=/dev/stdin
+  unset gsa_json
+  echo "secrets: flux-system/sops-gcp-kms оновлено (без диска і tfstate)" >&2
 }
 
 cmd_encrypt() {
@@ -206,12 +235,13 @@ cmd_local_authelia() {
 }
 
 case "${1:-}" in
-  sops-age)   shift; cmd_sops_age "$@" ;;
-  encrypt)    shift; cmd_encrypt "$@" ;;
-  local-sync) shift; cmd_local_authelia "$@"; cmd_local_kbot "$@" ;;
-  local-kbot) shift; cmd_local_kbot "$@" ;;
+  sops-age)     shift; cmd_sops_age "$@" ;;
+  sops-gcp-kms) shift; cmd_sops_gcp_kms "$@" ;;
+  encrypt)      shift; cmd_encrypt "$@" ;;
+  local-sync)   shift; cmd_local_authelia "$@"; cmd_local_kbot "$@" ;;
+  local-kbot)   shift; cmd_local_kbot "$@" ;;
   *)
-    echo "Використання: $0 {sops-age|encrypt|local-sync|local-kbot}" >&2
+    echo "Використання: $0 {sops-age|sops-gcp-kms|encrypt|local-sync|local-kbot}" >&2
     exit 1
     ;;
 esac
