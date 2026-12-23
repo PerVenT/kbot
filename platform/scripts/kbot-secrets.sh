@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ідемпотентна синхронізація секретів kbot із ./state/kbot/ у K8s Secret/kbot.
+# синхронізація секретів kbot із ./state/kbot/ у Secret/kbot.
 set -euo pipefail
 umask 077
 

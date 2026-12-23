@@ -197,7 +197,7 @@ TF_DEV := infra/terraform/envs/dev
 # і експортував (export DOMAIN CLUSTER_NAME …) — інакше `?=` у дочірньому make їх не перевизначить.
 DEV_MAKE = env -u DOMAIN -u CLUSTER_NAME -u SSO_NAMESPACE -u GITOPS_NAMESPACE $(MAKE) --no-print-directory ENV=dev
 
-.PHONY: dev-up dev-down dev-secrets
+.PHONY: dev-up dev-down dev-secrets sops-age sops-encrypt
 
 ##@ Dev (TF + Flux, pull-модель)
 dev-up: ## Кластер dev (k3d) + Cilium + Envoy + Flux, потім секрети (спершу make local-down)
@@ -215,12 +215,18 @@ dev-down: ## Видалити кластер dev (GitHub deploy key + k3d + ло
 	k3d cluster delete $$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
 	rm -f $(TF_DEV)/terraform.tfstate $(TF_DEV)/terraform.tfstate.backup
 
-dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC, preview (GitHub RO + Telegram)
+dev-secrets: ## Секрети dev: sops-age + Authelia, ghcr-auth, deSEC, preview (інші секрети — через SOPS)
+	bash $(PLAT_SCRIPTS)/sops-age-secret.sh
 	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
-	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
 	bash $(PLAT_SCRIPTS)/registry-secrets.sh
 	bash $(PLAT_SCRIPTS)/desec-secret.sh
 	bash $(PLAT_SCRIPTS)/preview-secrets.sh
+
+sops-age: ## Оновити приватний age-ключ у flux-system/sops-age (FORCE=1 для перезапису)
+	FORCE=1 bash $(PLAT_SCRIPTS)/sops-age-secret.sh
+
+sops-encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make sops-encrypt SRC=kbot/kbot [ENV=dev])
+	bash $(PLAT_SCRIPTS)/sops-encrypt.sh "$(ENV)" "$(SRC)" "$(OUT)"
 
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"
