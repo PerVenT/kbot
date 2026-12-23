@@ -121,7 +121,7 @@ manual-argocd: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 		-f $(ENV_FILE) $(PLATFORM_SET) \
 		-f $(STATE_DIR)/argocd/oidc-values.yml \
 		--set-file 'argo-cd.configs.secret.extra.oidc\.argocd\.clientSecret=$(STATE_DIR)/authelia/argocd_client_secret'
-	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
+	bash $(PLAT_SCRIPTS)/secrets.sh local-kbot
 	helm upgrade --install gitops platform/gitops/argocd --namespace $(GITOPS_NAMESPACE) \
 		--set repoURL=$(GIT_REPO_URL) --set env=$(ENV) --set targetRevision=$(GIT_BRANCH) \
 		--set-string 'helmParameters.global\.baseDomain=$(DOMAIN)' \
@@ -182,9 +182,8 @@ local-down: ## Видалити кластер local і локальний inter
 	tofu -chdir=$(TF_LOCAL) destroy $(TF_VARS) $(TF_APPLY_FLAGS)
 	bash $(INFRA_SCRIPTS)/pki.sh rotate
 
-local-secrets: ## Секрети Authelia і kbot з ./state у кластер (до sops+age)
-	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
-	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
+local-secrets: ## Секрети Authelia і kbot з ./state у кластер (local без SOPS)
+	bash $(PLAT_SCRIPTS)/secrets.sh local-sync
 
 local-app: ## Зібрати локальний образ kbot, завантажити в кластер local і helm upgrade (без ghcr.io)
 	bash $(INFRA_SCRIPTS)/local-app.sh
@@ -215,18 +214,14 @@ dev-down: ## Видалити кластер dev (GitHub deploy key + k3d + ло
 	k3d cluster delete $$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
 	rm -f $(TF_DEV)/terraform.tfstate $(TF_DEV)/terraform.tfstate.backup
 
-dev-secrets: ## Секрети dev: sops-age + Authelia, ghcr-auth, deSEC, preview (інші секрети — через SOPS)
-	bash $(PLAT_SCRIPTS)/sops-age-secret.sh
-	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
-	bash $(PLAT_SCRIPTS)/registry-secrets.sh
-	bash $(PLAT_SCRIPTS)/desec-secret.sh
-	bash $(PLAT_SCRIPTS)/preview-secrets.sh
+dev-secrets: ## Bootstrap SOPS age-ключа (решту секретів dev розшифровує Flux із Git)
+	bash $(PLAT_SCRIPTS)/secrets.sh sops-age
 
-sops-age: ## Оновити приватний age-ключ у flux-system/sops-age (FORCE=1 для перезапису)
-	FORCE=1 bash $(PLAT_SCRIPTS)/sops-age-secret.sh
+sops: ## Оновити приватний age-ключ у flux-system/sops-age (FORCE=1 для перезапису)
+	FORCE=1 bash $(PLAT_SCRIPTS)/secrets.sh sops-age
 
-sops-encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make sops-encrypt SRC=kbot/kbot [ENV=dev])
-	bash $(PLAT_SCRIPTS)/sops-encrypt.sh "$(ENV)" "$(SRC)" "$(OUT)"
+encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make encrypt SRC=kbot/kbot [ENV=dev])
+	bash $(PLAT_SCRIPTS)/secrets.sh encrypt "$(ENV)" "$(SRC)" "$(OUT)"
 
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"
