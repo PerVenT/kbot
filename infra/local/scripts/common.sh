@@ -157,7 +157,7 @@ wait_nodes_ready() {
   kubectl wait --for=condition=Ready nodes --all --timeout=300s
 }
 
-# Жоден із трьох інструментів не дозволяє задати default namespace при створенні кластера,
+# Жоден із інструментів не дозволяє задати default namespace при створенні кластера,
 # тому створюємо його та прописуємо в контекст kubeconfig.
 set_default_namespace() {
   local ns="${NAMESPACE:-$DEFAULT_NAMESPACE}"

@@ -10,7 +10,7 @@ kbot/
 ├── platform/            # Шар 2: Платформа (Gateway API, SSO, GitOps, Observability)
 ├── infra/               # Шар 1: Кластер та інфраструктура (local k3d/kind + Terraform GKE)
 ├── state/               # Локальні артефакти збірки (бінарники, .tgz, секрети — в .gitignore)
-├── scripts/             # Утиліти та git hooks (kubeplugin, gitleaks)
+├── scripts/             # Утиліти та git hooks (kubeplugin)
 ├── pipeline/            # Jenkins / GitLab CI конвеєри
 ├── docs/                # Concept, MVP, ADR
 ```
