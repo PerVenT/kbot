@@ -104,7 +104,7 @@ helm-deps: helm-repos ## Завантажити залежності платф�
 		helm dependency build $(CHARTS_DIR)/$$c; \
 	done
 
-dev: ensure-cluster helm-deps ## Розгорнути платформу (cert-manager, kube-pki, traefik, authelia, smoke-test)
+manual: ensure-cluster helm-deps ## Розгорнути платформу (cert-manager, kube-pki, traefik, authelia, smoke-test)
 	helm upgrade --install cert-manager $(CHARTS_DIR)/cert-manager --create-namespace --namespace cert-manager --wait
 	bash $(INFRA_SCRIPTS)/pki.sh secret-yaml | kubectl apply -f -
 	helm upgrade --install kube-pki $(CHARTS_DIR)/kube-pki --namespace cert-manager --wait -f $(ENV_FILE) $(PLATFORM_SET)
@@ -115,7 +115,7 @@ dev: ensure-cluster helm-deps ## Розгорнути платформу (cert-m
 	helm upgrade --install authelia $(CHARTS_DIR)/authelia --create-namespace --namespace $(SSO_NAMESPACE) --wait -f $(ENV_FILE) $(SSO_SET)
 	helm upgrade --install whoami $(SMOKE_DIR) --create-namespace --namespace whoami -f $(ENV_FILE) $(PLATFORM_SET) --set route.sso.provider=traefik
 
-dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
+manual-argocd: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 	bash $(PLAT_SCRIPTS)/render-argocd-oidc.sh
 	helm upgrade --install argocd $(CHARTS_DIR)/argocd --create-namespace --namespace $(GITOPS_NAMESPACE) --wait \
 		-f $(ENV_FILE) $(PLATFORM_SET) \
@@ -128,7 +128,7 @@ dev-gitops: dev ## Платформа + Argo CD (OIDC) + GitOps kbot
 		--set-string 'helmParameters.image\.repository=$(REGISTRY)' \
 		--set-string 'helmParameters.oidc\.clientId=$(OIDC_CLIENT_ID)'
 
-dev-jenkins: ensure-cluster helm-repos ## Розгорнути Jenkins (M6.2) у k3d за Gateway API
+manual-jenkins: ensure-cluster helm-repos ## Розгорнути Jenkins (M6.2) у k3d за Gateway API
 	helm dependency update ./pipeline/jenkins-chart
 	helm upgrade --install jenkins ./pipeline/jenkins-chart --create-namespace --namespace jenkins --wait -f $(ENV_FILE) $(PLATFORM_SET)
 	@printf "Jenkins URL: https://jenkins.%s\nAdmin password: " "$(DOMAIN)"
@@ -148,7 +148,7 @@ lint: lint-app helm-deps ## Перевірити всі Helm-чарти та bas
 # Local env: TF + Flux (infra/terraform/envs/local + platform/gitops/flux/local)
 # Кластер з infra (k3d|kind) з OIDC apiserver; платформа — Flux з GitHub (гілка з variables.tf;
 # GIT_BRANCH_TF — тимчасове перевизначення);
-# kbot — з локального образу (local-app). Старий шлях (k3d/kind + dev) — паралельний інструмент.
+# kbot — з локального образу (local-app).
 # ==============================================================================
 DISTRO         ?= k3d
 GIT_URL        ?= $(call infra,gitops,url)
@@ -165,7 +165,7 @@ export DISTRO SSO_PROVIDER
 .PHONY: pki trust local-up local-down local-secrets local-app
 
 ##@ Local (TF + Flux)
-pki: ## Перевірити/випустити intermediate CA у state/pki (P-384; ansible-файли не чіпає)
+pki: ## Перевірити/випустити intermediate CA у state/pki
 	bash $(INFRA_SCRIPTS)/pki.sh ensure
 
 trust: pki ## Довіра до root.pem у Windows (CurrentUser\Root) і WSL (sudo)
@@ -190,17 +190,17 @@ local-app: ## Зібрати локальний образ kbot, заванта�
 	bash $(INFRA_SCRIPTS)/local-app.sh
 
 # ==============================================================================
-# Dev env: TF (модулі з git) + Flux; kbot — OCI-чарт з ghcr.io. По черзі з local (ті самі порти).
+# Dev env: TF (модулі з git) + Flux; kbot — OCI-чарт з ghcr.io.
 # ==============================================================================
 TF_DEV := infra/terraform/envs/dev
 # Рекурсивний make для dev: прибираємо з оточення змінні, які батьківський make уже обчислив для ENV=local
 # і експортував (export DOMAIN CLUSTER_NAME …) — інакше `?=` у дочірньому make їх не перевизначить.
 DEV_MAKE = env -u DOMAIN -u CLUSTER_NAME -u SSO_NAMESPACE -u GITOPS_NAMESPACE $(MAKE) --no-print-directory ENV=dev
 
-.PHONY: dev-up dev-down dev-secrets
+.PHONY: dev-up dev-down dev-secrets sops-age sops-encrypt
 
 ##@ Dev (TF + Flux, pull-модель)
-dev-up: ## Кластер dev (k3d) + Cilium + Envoy + Flux, потім секрети (спершу make local-down)
+dev-up: ## Кластер dev (k3d) + Cilium + Envoy + Flux, потім секрети
 	$(DEV_MAKE) oidc-config
 	bash $(INFRA_SCRIPTS)/preflight.sh
 	tofu -chdir=$(TF_DEV) init -upgrade
@@ -215,12 +215,18 @@ dev-down: ## Видалити кластер dev (GitHub deploy key + k3d + ло
 	k3d cluster delete $$(yq -p hcl -oy '.variable.cluster.default.name' $(TF_DEV)/variables.tf)
 	rm -f $(TF_DEV)/terraform.tfstate $(TF_DEV)/terraform.tfstate.backup
 
-dev-secrets: ## Секрети dev: Authelia, kbot, ghcr-auth, deSEC, preview (GitHub RO + Telegram)
+dev-secrets: ## Секрети dev: sops-age + Authelia, ghcr-auth, deSEC, preview (інші секрети — через SOPS)
+	bash $(PLAT_SCRIPTS)/sops-age-secret.sh
 	bash $(PLAT_SCRIPTS)/authelia-secrets.sh
-	bash $(PLAT_SCRIPTS)/kbot-secrets.sh
 	bash $(PLAT_SCRIPTS)/registry-secrets.sh
 	bash $(PLAT_SCRIPTS)/desec-secret.sh
 	bash $(PLAT_SCRIPTS)/preview-secrets.sh
+
+sops-age: ## Оновити приватний age-ключ у flux-system/sops-age (FORCE=1 для перезапису)
+	FORCE=1 bash $(PLAT_SCRIPTS)/sops-age-secret.sh
+
+sops-encrypt: ## Зашифрувати будь-який Secret через SOPS (напр. make sops-encrypt SRC=kbot/kbot [ENV=dev])
+	bash $(PLAT_SCRIPTS)/sops-encrypt.sh "$(ENV)" "$(SRC)" "$(OUT)"
 
 print-%: ## Вивести значення змінної Makefile (напр. make print-ENV)
 	@printf '%s\n' "$($*)"

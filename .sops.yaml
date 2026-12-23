@@ -1,0 +1,6 @@
+creation_rules:
+  # dev: SOPS + age
+  - path_regex: ^platform/gitops/flux/dev/secrets/.*\.enc\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: >-
+      age1su5ym7z3v43ehn7m8m08lj5x6qgd0eew99raz2cmpama3cw95aqqy3jk2k
